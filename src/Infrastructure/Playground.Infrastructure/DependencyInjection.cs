@@ -94,7 +94,7 @@ public static class DependencyInjection
         private IServiceCollection AddGateways()
         {
             services
-                .AddRefitClient<ISomeServiceGateway>(new RefitSettings())
+                .AddRefitGeneratedClient<ISomeServiceGateway>(new RefitSettings())
                 .ConfigureHttpClient(client =>
                 {
                     client.BaseAddress = new Uri("https://www.githudb.com"); // error in link so that exception handlers are called
