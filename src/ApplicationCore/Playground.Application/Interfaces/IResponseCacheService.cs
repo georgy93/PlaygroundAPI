@@ -2,11 +2,11 @@
 
 public interface IResponseCacheService
 {
-    string GetCachedResponse(string key);
+    Task<string> GetCachedResponseAsync(string key, CancellationToken cancellationToken = default);
 
-    void CacheResponse(string key, object response, TimeSpan timeToLive);
+    Task CacheResponseAsync(string key, object response, TimeSpan timeToLive, CancellationToken cancellationToken = default);
 
-    void RemoveCacheResponse(string key);
+    Task RemoveCacheResponseAsync(string key, CancellationToken cancellationToken = default);
 
     public static bool IsValidResponse(string response) => !string.IsNullOrEmpty(response);
 }

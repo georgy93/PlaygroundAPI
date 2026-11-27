@@ -1,32 +1,49 @@
 ﻿namespace Playground.Infrastructure.Services;
 
 using Application.Interfaces;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Hybrid;
 using System.Text.Json;
 
 internal class ResponseCacheInMemoryService : IResponseCacheService
 {
-    private readonly IMemoryCache _memoryCache;
-
-    public ResponseCacheInMemoryService(IMemoryCache memoryCache)
+    // Read-only lookup: on a miss the factory returns null and nothing is written to the cache.
+    private static readonly HybridCacheEntryOptions ReadOnlyOptions = new()
     {
-        _memoryCache = memoryCache;
+        Flags = HybridCacheEntryFlags.DisableLocalCacheWrite | HybridCacheEntryFlags.DisableDistributedCacheWrite
+    };
+
+    private readonly HybridCache _hybridCache;
+
+    public ResponseCacheInMemoryService(HybridCache hybridCache)
+    {
+        _hybridCache = hybridCache;
     }
 
-    public string GetCachedResponse(string key) => _memoryCache.Get<string>(key);
+    public async Task<string> GetCachedResponseAsync(string key, CancellationToken cancellationToken = default) =>
+        await _hybridCache.GetOrCreateAsync(
+            key,
+            static _ => ValueTask.FromResult<string>(null),
+            ReadOnlyOptions,
+            cancellationToken: cancellationToken);
 
-    public void RemoveCacheResponse(string key) => _memoryCache.Remove(key);
+    public async Task RemoveCacheResponseAsync(string key, CancellationToken cancellationToken = default) =>
+        await _hybridCache.RemoveAsync(key, cancellationToken);
 
-    public void CacheResponse(string key, object response, TimeSpan timeToLive)
+    public async Task CacheResponseAsync(string key, object response, TimeSpan timeToLive, CancellationToken cancellationToken = default)
     {
         if (response is null)
             return;
 
-        var serialzedResponse = JsonSerializer.Serialize(response);
+        var serializedResponse = JsonSerializer.Serialize(response);
 
-        _memoryCache.Set(key, serialzedResponse, new MemoryCacheEntryOptions
-        {
-            AbsoluteExpirationRelativeToNow = timeToLive
-        });
+        await _hybridCache.SetAsync(
+            key,
+            serializedResponse,
+            new HybridCacheEntryOptions
+            {
+                Expiration = timeToLive,
+                LocalCacheExpiration = timeToLive
+            },
+            cancellationToken: cancellationToken);
     }
 }

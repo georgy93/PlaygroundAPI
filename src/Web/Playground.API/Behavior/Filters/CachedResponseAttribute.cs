@@ -28,7 +28,8 @@ public sealed class CachedResponseAttribute : TypeFilterAttribute
             // Before action
 
             var cacheKey = context.HttpContext.GenerateCacheKeyFromRequest();
-            var cachedResponse = _cacheService.GetCachedResponse(cacheKey);
+            var cancellationToken = context.HttpContext.RequestAborted;
+            var cachedResponse = await _cacheService.GetCachedResponseAsync(cacheKey, cancellationToken);
 
             if (IResponseCacheService.IsValidResponse(cachedResponse))
             {
@@ -42,7 +43,7 @@ public sealed class CachedResponseAttribute : TypeFilterAttribute
 
             if (executedContext.Result is OkObjectResult okObjectResult)
             {
-                _cacheService.CacheResponse(cacheKey, okObjectResult.Value, TimeSpan.FromSeconds(_timeToLiveSeconds));
+                await _cacheService.CacheResponseAsync(cacheKey, okObjectResult.Value, TimeSpan.FromSeconds(_timeToLiveSeconds), cancellationToken);
             }
         }
 

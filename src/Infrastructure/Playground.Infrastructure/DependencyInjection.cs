@@ -10,6 +10,7 @@ using Messaging.Integration;
 using Messaging.Rest.DelegatingHandlers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
@@ -27,7 +28,7 @@ public static class DependencyInjection
     extension(IServiceCollection services)
     {
         public IServiceCollection AddInfrastructure(IConfiguration configuration) => services
-            .AddMemoryCache()
+            .AddCaching()
             .AddCustomAuthentication(configuration)
             .AddCustomAuthorization()
             .AddServices()
@@ -36,6 +37,22 @@ public static class DependencyInjection
             .AddKafkaMessaging()
             .AddRabbitMqMessaging(configuration)
             .AddIntegrationEventsMessaging();
+
+        private IServiceCollection AddCaching()
+        {
+            // AddHybridCache also registers IMemoryCache for the local (L1) tier.
+            // If an IDistributedCache (e.g. Redis) is registered, it is used automatically as the L2 tier.
+            services.AddHybridCache(options =>
+            {
+                options.DefaultEntryOptions = new HybridCacheEntryOptions
+                {
+                    Expiration = TimeSpan.FromMinutes(5),
+                    LocalCacheExpiration = TimeSpan.FromMinutes(5)
+                };
+            });
+
+            return services;
+        }
 
         private IServiceCollection AddCustomAuthentication(IConfiguration configuration)
         {

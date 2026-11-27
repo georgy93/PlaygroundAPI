@@ -16,11 +16,13 @@ public sealed class RemoveCachedResponseAttribute : TypeFilterAttribute
             _cacheService = cacheService;
         }
 
-        public override void OnActionExecuting(ActionExecutingContext context)
+        public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
         {
             var key = context.HttpContext.GenerateCacheKeyFromRequest();
 
-            _cacheService.RemoveCacheResponse(key);
+            await _cacheService.RemoveCacheResponseAsync(key, context.HttpContext.RequestAborted);
+
+            await next();
         }
     }
 }
