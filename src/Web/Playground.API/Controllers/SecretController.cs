@@ -7,10 +7,8 @@ using Microsoft.AspNetCore.Authorization;
 [AllowAnonymous]
 public class SecretController : BaseController
 {
-    public SecretController(/*IMapper mapper*/)
-    //: base(mapper)
-    {
-    }
+    public SecretController()
+    {}
 
     [HttpGet(ApiRoutes.Secret.Get)]
     public IActionResult GetSecret() => Ok("I have no secrets");
