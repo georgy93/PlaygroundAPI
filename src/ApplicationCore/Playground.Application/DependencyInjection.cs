@@ -13,7 +13,7 @@ public static class DependencyInjection
             return services
                 .AddMediatR(cfg =>
                 {
-                    cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly);
+                    cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly); // or cfg.RegisterServicesFromAssemblyContaining(typeof(DependencyInjection));
                     cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
                 });
         }

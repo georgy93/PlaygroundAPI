@@ -5,8 +5,9 @@ using Behavior.Middlewares;
 using Behavior.Settings;
 using FluentValidation;
 using FluentValidations;
-using Newtonsoft.Json.Serialization;
+using System.Text.Json.Serialization;
 using Swagger;
+using System.Text.Json;
 
 public static class DependencyInjection
 {
@@ -16,29 +17,23 @@ public static class DependencyInjection
             .AddPresentationConfigurations(config)
             .AddCustomWebApi()
             .AddHttpContextAccessor()
+            .AddFluentValidations()
             .AddSwagger(config);
 
         private IServiceCollection AddCustomWebApi()
         {
-            services.AddExceptionHandler<ModelValidationHandler>();
-            services.AddExceptionHandler<GlobalExceptionHandler>();
-
             services
                 .AddControllers(opts =>
                 {
                     opts.Filters.Add<AutoFluentValidationFilter>();
                 })
-                .AddNewtonsoftJson(jsonOptions =>
+                .AddJsonOptions(options =>
                 {
-                    jsonOptions.SerializerSettings.ContractResolver = new CamelCasePropertyNamesContractResolver();
+                    options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+                    //options.JsonSerializerOptions.Converters.Add(new JsonStringEnumMemberConverter());
                 });
 
-            // https://docs.fluentvalidation.net/en/latest/upgrading-to-11.html
-            services
-                .AddValidatorsFromAssemblyContaining(typeof(BaseValidator<>));
-
-            ValidatorOptions.Global.DefaultRuleLevelCascadeMode = CascadeMode.Stop;
-            ValidatorOptions.Global.DefaultClassLevelCascadeMode = CascadeMode.Stop;
+            services.AddExceptionHandler<GlobalExceptionHandler>();
 
             return services
                  .AddCors(options =>
@@ -51,6 +46,20 @@ public static class DependencyInjection
                          //.AllowCredentials(); // causes exception
                          );
                  });
+        }
+
+        private IServiceCollection AddFluentValidations()
+        {
+            services.AddExceptionHandler<ModelValidationHandler>(); // ???
+
+            // https://docs.fluentvalidation.net/en/latest/upgrading-to-11.html
+            services
+              .AddValidatorsFromAssemblyContaining(typeof(BaseValidator<>));
+
+            ValidatorOptions.Global.DefaultRuleLevelCascadeMode = CascadeMode.Stop;
+            ValidatorOptions.Global.DefaultClassLevelCascadeMode = CascadeMode.Stop;
+
+            return services;
         }
 
         private IServiceCollection AddPresentationConfigurations(IConfiguration config) => services

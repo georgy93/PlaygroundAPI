@@ -14,7 +14,6 @@ public record GetOrderByIdQuery(int OrderId) : IRequest<GetOrderByIdQueryResult>
         public GetOrderByIdQueryHandler(IConfiguration config)
         {
             _connectionString = config.GetConnectionString("DefaultConnection");
-
         }
 
         public async Task<GetOrderByIdQueryResult> Handle(GetOrderByIdQuery request, CancellationToken cancellationToken)
