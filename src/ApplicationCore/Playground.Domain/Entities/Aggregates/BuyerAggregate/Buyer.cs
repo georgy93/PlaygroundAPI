@@ -9,7 +9,7 @@ public class Buyer : AggregateRootBase<long>
     // ef wants default constructor or one that accpets values for all parameters. The access modifier is not important
     protected Buyer() { }
 
-    //  TODO: are names and email necessary?
+    // TODO: are names and email necessary?
     public Buyer(UserId userId, Email email, FullName fullName)
     {
         UserId = Guard.Against.Null(userId);

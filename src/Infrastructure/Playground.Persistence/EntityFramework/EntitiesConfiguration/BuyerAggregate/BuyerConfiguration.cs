@@ -16,7 +16,8 @@ internal class BuyerConfiguration : IEntityTypeConfiguration<Buyer>
 
         builder
             .ConfigureFullName()
-            .ConfigureEmail();
+            .ConfigureEmail()
+            .ConfigureUserId();
     }
 }
 
@@ -40,4 +41,18 @@ internal static class BuyerBuilderExtensions
             .HasDatabaseName("unique_buyers_email_idx")
             .IsUnique();
     });
+
+    public static EntityTypeBuilder<Buyer> ConfigureUserId(this EntityTypeBuilder<Buyer> builder)
+    {
+        builder.Property(buyer => buyer.UserId)
+            .HasColumnName(nameof(Buyer.UserId))
+            .HasConversion(userId => userId.Value, value => new UserId(value))
+            .IsRequired();
+
+        builder.HasIndex(buyer => buyer.UserId)
+            .HasDatabaseName("unique_buyers_user_id_idx")
+            .IsUnique(true);
+
+        return builder;
+    }
 }

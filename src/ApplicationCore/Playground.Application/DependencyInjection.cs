@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 public static class DependencyInjection
 {
-
     extension(IServiceCollection services)
     {
         public IServiceCollection AddApplication()

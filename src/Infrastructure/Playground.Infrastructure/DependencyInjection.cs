@@ -14,6 +14,8 @@ using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using Playground.Application.Services;
+using Playground.Domain.Services;
 using Playground.Messaging.Kafka;
 using Playground.Messaging.RabbitMq;
 using Polly;
@@ -101,7 +103,10 @@ public static class DependencyInjection
 
         private IServiceCollection AddServices() => services
             .AddSingleton<IResponseCacheService, ResponseCacheInMemoryService>()
-            .AddSingleton<TimeProvider>(TimeProvider.System);
+            .AddSingleton<IOrderingIntegrationEventService, OrderingIntegrationEventService>()
+            .AddSingleton<TimeProvider>(TimeProvider.System)
+            
+            .AddScoped<ICurrentUserService, CurrentUserService>();
 
         private IServiceCollection AddBackgroundServices() => services
             .AddHostedService<KafkaConsumerBackgroundService>()
