@@ -46,7 +46,7 @@ public record GetOrderByIdQuery(int OrderId) : IRequest<GetOrderByIdQueryResult>
             var result = await query.QueryAsync<dynamic>(commandTimeout: 5, cancellationToken: cancellationToken);
 
             if (!result.Any())
-                throw new RecordNotFoundException(request.OrderId); // TODO: Use other exception
+                throw new RecordNotFoundException(request.OrderId);
 
             return MapOrderItems(result);
         }
