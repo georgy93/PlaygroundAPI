@@ -13,6 +13,10 @@ internal class OrderConfiguration : IEntityTypeConfiguration<Order>
             .UseHiLo("orderseq", AppDbContext.DEFAULT_SCHEMA);
 
         builder.Property<int>("_versionId").HasColumnName("VersionId").IsConcurrencyToken();
+                
+        builder.Property(order => order.BuyerEmail)
+            .IsRequired()
+            .HasMaxLength(255);
 
         // Address value object persisted as owned entity type supported since EF Core 2.0
         // Address class properties will be added as columns to the AggregateRootEntity table thanks to the OwnsOne

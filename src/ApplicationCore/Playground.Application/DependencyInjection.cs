@@ -1,6 +1,7 @@
 ﻿namespace Playground.Application;
 
 using Common;
+using IntegrationEvents.EventHandlers;
 using Microsoft.Extensions.DependencyInjection;
 
 public static class DependencyInjection
@@ -14,7 +15,8 @@ public static class DependencyInjection
                 {
                     cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly); // or cfg.RegisterServicesFromAssemblyContaining(typeof(DependencyInjection));
                     cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
-                });
+                })
+                .AddIntegrationEventHandler<OrderStatusChangedIntegrationEvent, OrderStatusChangedIntegrationEventHandler>();
         }
     }
 }

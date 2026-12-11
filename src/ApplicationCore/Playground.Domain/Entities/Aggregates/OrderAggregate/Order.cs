@@ -15,26 +15,30 @@ public class Order : AggregateRootBase<int>
         _isDraft = false;
     }
 
-    internal Order(TimeProvider timeProvider, Address shippingAddress, Address billingAddress, long buyerId, FullName buyerName, string username, PaymentMethod paymentMethod)
+    internal Order(TimeProvider timeProvider, Address shippingAddress, Address billingAddress, long buyerId, FullName buyerName, string username, string buyerEmail,
+        PaymentMethod paymentMethod)
         : this()
     {
         ShippingAddress = Guard.Against.Null(shippingAddress);
         BillingAddress = Guard.Against.Null(billingAddress);
         OrderDate = Guard.Against.Null(timeProvider).GetUtcNow().UtcDateTime;
-        OrderStatus = OrderStatus.Submitted;
         BuyerId = buyerId;
+        BuyerEmail = Guard.Against.InvalidEmail(buyerEmail, nameof(buyerEmail));
         PaymentMethodId = Guard.Against.Null(paymentMethod).Id;
 
+        ChangeStatus(OrderStatus.Submitted);
         AddOrderStartedDomainEvent(buyerId, buyerName, paymentMethod);
     }
 
     public static Order NewDraft() => new() { _isDraft = true };
 
     public static Order New(TimeProvider timeProvider, Address shippingAddress, Address billingAddress, long buyerId, FullName buyerName, string username,
-        PaymentMethod paymentMethod)
-        => new(timeProvider, shippingAddress, billingAddress, buyerId, buyerName, username, paymentMethod);
+        string buyerEmail, PaymentMethod paymentMethod)
+        => new(timeProvider, shippingAddress, billingAddress, buyerId, buyerName, username, buyerEmail, paymentMethod);
 
     public long BuyerId { get; private set; }
+
+    public string BuyerEmail { get; private set; }
 
     public long PaymentMethodId { get; private set; }
 
@@ -79,7 +83,7 @@ public class Order : AggregateRootBase<int>
     {
         if (OrderStatus == OrderStatus.Submitted)
         {
-            OrderStatus = OrderStatus.AwaitingValidation;
+            ChangeStatus(OrderStatus.AwaitingValidation);
 
             AddDomainEvent(new OrderStatusChangedToAwaitingValidationDomainEvent(Id, _orderItems));
             AddOrderChangedDomainEvent();
@@ -90,7 +94,7 @@ public class Order : AggregateRootBase<int>
     {
         if (OrderStatus == OrderStatus.AwaitingValidation)
         {
-            OrderStatus = OrderStatus.StockConfirmed;
+            ChangeStatus(OrderStatus.StockConfirmed);
             _description = "All the items were confirmed with available stock.";
 
             AddDomainEvent(new OrderStatusChangedToStockConfirmedDomainEvent(Id));
@@ -102,7 +106,7 @@ public class Order : AggregateRootBase<int>
     {
         if (OrderStatus == OrderStatus.StockConfirmed)
         {
-            OrderStatus = OrderStatus.Paid;
+            ChangeStatus(OrderStatus.Paid);
             _description = "The payment was performed at a simulated \"American Bank checking bank account ending on XX35071\"";
 
             AddDomainEvent(new OrderStatusChangedToPaidDomainEvent(Id, OrderItems));
@@ -115,7 +119,7 @@ public class Order : AggregateRootBase<int>
         if (OrderStatus != OrderStatus.Paid)
             StatusChangeException(OrderStatus.Shipped);
 
-        OrderStatus = OrderStatus.Shipped;
+        ChangeStatus(OrderStatus.Shipped);
         _description = "The order was shipped.";
 
         AddDomainEvent(new OrderShippedDomainEvent(this));
@@ -127,7 +131,7 @@ public class Order : AggregateRootBase<int>
         if (OrderStatus == OrderStatus.Paid || OrderStatus == OrderStatus.Shipped)
             StatusChangeException(OrderStatus.Cancelled);
 
-        OrderStatus = OrderStatus.Cancelled;
+        ChangeStatus(OrderStatus.Cancelled);
         _description = $"The order was cancelled.";
 
         AddDomainEvent(new OrderCancelledDomainEvent(this));
@@ -138,7 +142,7 @@ public class Order : AggregateRootBase<int>
     {
         if (OrderStatus == OrderStatus.AwaitingValidation)
         {
-            OrderStatus = OrderStatus.Cancelled;
+            ChangeStatus(OrderStatus.Cancelled);
 
             var itemsStockRejectedProductNames = OrderItems
                 .Where(orderItem => orderStockRejectedItems.Contains(orderItem.ProductId))
@@ -150,6 +154,13 @@ public class Order : AggregateRootBase<int>
 
             AddOrderChangedDomainEvent();
         }
+    }
+
+    private void ChangeStatus(OrderStatus newStatus)
+    {
+        OrderStatus = newStatus;
+
+        AddDomainEvent(new OrderStatusChangedDomainEvent(this, newStatus));
     }
 
     private void AddOrderStartedDomainEvent(long buyerId, string buyerName, PaymentMethod paymentMethod)

@@ -56,7 +56,6 @@ public static class Program
         .Enrich.FromLogContext()
         .Enrich.WithMachineName()
         .Enrich.WithProperty("Environment", Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"))
-        .WriteTo.Console()
         //.WriteTo.Elasticsearch(new ElasticsearchSinkOptions(new Uri(configuration["ElasticConfiguration:Uri"])) // e.g. "http://localhost:9200"
         //{
         //    AutoRegisterTemplate = true,
