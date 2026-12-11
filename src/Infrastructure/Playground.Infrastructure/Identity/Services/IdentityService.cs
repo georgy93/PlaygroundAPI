@@ -59,7 +59,7 @@ internal class IdentityService : IIdentityService
 
         var existingUser = await _userManager.FindByEmailAsync(email);
         if (existingUser is not null)
-            return AuthenticationResult.Fail(IdentityErrors.EmailIsAlreadyTakenByAnotherUser);
+            return new AuthenticationFailure(IdentityErrors.EmailIsAlreadyTakenByAnotherUser);
 
         var userId = new UserId(Guid.NewGuid());
         var newUser = new ApplicationUser(userId, email);
@@ -70,35 +70,35 @@ internal class IdentityService : IIdentityService
 
         return createdUser.Succeeded
             ? await GenerateAuthenticationResultForUserAsync(newUser)
-            : AuthenticationResult.Fail(createdUser.Errors.Select(x => x.Description).ToArray());
+            : new AuthenticationFailure(createdUser.Errors.Select(x => x.Description).ToArray());
     }
 
     public async Task<AuthenticationResult> LoginAsync(UserLoginRequest request)
     {
         var user = await _userManager.FindByEmailAsync(request.Email);
         if (user is null)
-            return AuthenticationResult.Fail(IdentityErrors.UserDoesNotExist);
+            return new AuthenticationFailure(IdentityErrors.UserDoesNotExist);
 
         return await _userManager.CheckPasswordAsync(user, request.Password)
             ? await GenerateAuthenticationResultForUserAsync(user)
-            : AuthenticationResult.Fail(IdentityErrors.InvalidUserPasswordCombination);
+            : new AuthenticationFailure(IdentityErrors.InvalidUserPasswordCombination);
     }
 
     public async Task<AuthenticationResult> RefreshTokenAsync(RefreshTokenRequest request)
     {
         var accessToken = await ValidateAccessTokenAsync(request.Token);
         if (accessToken is null)
-            return AuthenticationResult.Fail(IdentityErrors.InvalidToken);
+            return new AuthenticationFailure(IdentityErrors.InvalidToken);
 
         var storedRefreshToken = await _refreshTokens.FindByTokenHashAsync(Hash(request.RefreshToken));
         if (storedRefreshToken is null)
-            return AuthenticationResult.Fail(IdentityErrors.TokenDoesNotExist);
+            return new AuthenticationFailure(IdentityErrors.TokenDoesNotExist);
 
         if (storedRefreshToken.JwtId != accessToken.Id)
-            return AuthenticationResult.Fail(IdentityErrors.RefreshTokenDoesNotMatchJWT);
+            return new AuthenticationFailure(IdentityErrors.RefreshTokenDoesNotMatchJWT);
 
         if (storedRefreshToken.Invalidated)
-            return AuthenticationResult.Fail(IdentityErrors.RefreshTokenIsInvalidated);
+            return new AuthenticationFailure(IdentityErrors.RefreshTokenIsInvalidated);
 
         if (storedRefreshToken.Used)
         {
@@ -106,22 +106,22 @@ internal class IdentityService : IIdentityService
             _logger.LogWarning("Reuse of a rotated refresh token of user {UserId}, revoking all of their refresh tokens", storedRefreshToken.UserId);
             await RevokeAllRefreshTokensAsync(storedRefreshToken.UserId);
 
-            return AuthenticationResult.Fail(IdentityErrors.RefreshedTokenIsAlreadyUsed);
+            return new AuthenticationFailure(IdentityErrors.RefreshedTokenIsAlreadyUsed);
         }
 
         if (storedRefreshToken.IsExpired(_timeProvider.GetUtcNow().UtcDateTime))
-            return AuthenticationResult.Fail(IdentityErrors.TokenHasExpired);
+            return new AuthenticationFailure(IdentityErrors.TokenHasExpired);
 
         var user = await _userManager.FindByIdAsync(storedRefreshToken.UserId);
         if (user is null)
-            return AuthenticationResult.Fail(IdentityErrors.UserDoesNotExist);
+            return new AuthenticationFailure(IdentityErrors.UserDoesNotExist);
 
         // Blocked before the refresh token is spent: if Redis is down the client can still retry the refresh.
         await BlockAsync(accessToken);
 
         storedRefreshToken.Use();
         if (!await _refreshTokens.SaveChangesAsync())
-            return AuthenticationResult.Fail(IdentityErrors.RefreshedTokenIsAlreadyUsed);
+            return new AuthenticationFailure(IdentityErrors.RefreshedTokenIsAlreadyUsed);
 
         return await GenerateAuthenticationResultForUserAsync(user);
     }
@@ -221,7 +221,7 @@ internal class IdentityService : IIdentityService
         _refreshTokens.Add(RefreshToken.New(Hash(refreshToken), token.Id, user.Id, now, now.Add(jwtSettings.RefreshTokenLifetime)));
         await _refreshTokens.SaveChangesAsync();
 
-        return AuthenticationResult.Success(tokenHandler.WriteToken(token), refreshToken);
+        return new AuthenticationSuccess(tokenHandler.WriteToken(token), refreshToken);
     }
 
     // Only the hash is stored, so the table alone is not enough to refresh a session.

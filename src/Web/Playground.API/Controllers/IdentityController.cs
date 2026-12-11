@@ -9,8 +9,7 @@ public class IdentityController : BaseController
 {
     private readonly IIdentityService _identityService;
 
-    public IdentityController(IIdentityService identityService/*, IMapper mapper*/)
-    // : base(mapper)
+    public IdentityController(IIdentityService identityService)
     {
         _identityService = identityService;
     }
@@ -25,14 +24,8 @@ public class IdentityController : BaseController
     [HttpPost(ApiRoutes.Identity.Register)]
     [ProducesResponseType(typeof(AuthSuccessResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(AuthFailedResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> RegisterAsync([FromBody] UserRegistrationRequest registrationRequest)
-    {
-        var authResponse = await _identityService.RegisterAsync(registrationRequest);
-
-        return authResponse
-            ? Ok(new AuthSuccessResponse(authResponse.Token, authResponse.RefreshToken))
-            : BadRequest(new AuthFailedResponse(authResponse.Errors));
-    }
+    public async Task<IActionResult> RegisterAsync([FromBody] UserRegistrationRequest registrationRequest) =>
+        ToActionResult(await _identityService.RegisterAsync(registrationRequest));
 
     /// <summary>
     /// Logins a user in the system
@@ -44,14 +37,8 @@ public class IdentityController : BaseController
     [HttpPost(ApiRoutes.Identity.Login)]
     [ProducesResponseType(typeof(AuthSuccessResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(AuthFailedResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> LoginAsync([FromBody] UserLoginRequest loginRequest)
-    {
-        var authResponse = await _identityService.LoginAsync(loginRequest);
-
-        return authResponse
-            ? Ok(new AuthSuccessResponse(authResponse.Token, authResponse.RefreshToken))
-            : BadRequest(new AuthFailedResponse(authResponse.Errors));
-    }
+    public async Task<IActionResult> LoginAsync([FromBody] UserLoginRequest loginRequest) =>
+        ToActionResult(await _identityService.LoginAsync(loginRequest));
 
     /// <summary>
     /// Refreshes a user token
@@ -63,14 +50,8 @@ public class IdentityController : BaseController
     [HttpPost(ApiRoutes.Identity.Refresh)]
     [ProducesResponseType(typeof(AuthSuccessResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(AuthFailedResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> RefreshTokenAsync([FromBody] RefreshTokenRequest refreshTokenRequest)
-    {
-        var authResponse = await _identityService.RefreshTokenAsync(refreshTokenRequest);
-
-        return authResponse
-            ? Ok(new AuthSuccessResponse(authResponse.Token, authResponse.RefreshToken))
-            : BadRequest(new AuthFailedResponse(authResponse.Errors));
-    }
+    public async Task<IActionResult> RefreshTokenAsync([FromBody] RefreshTokenRequest refreshTokenRequest) =>
+        ToActionResult(await _identityService.RefreshTokenAsync(refreshTokenRequest));
 
     /// <summary>
     /// Revokes the bearer token of the request
@@ -105,4 +86,10 @@ public class IdentityController : BaseController
 
         return NoContent();
     }
+
+    private IActionResult ToActionResult(AuthenticationResult result) => result switch
+    {
+        AuthenticationSuccess success => Ok(new AuthSuccessResponse(success.Token, success.RefreshToken)),
+        AuthenticationFailure failure => BadRequest(new AuthFailedResponse(failure.Errors)),
+    };
 }
