@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.Commands;
 
-public record CreateOrderCommand : IRequest
+public record CreateOrderCommand : IRequest<int>
 {
     public long UserId { get; init; }
 
@@ -28,7 +28,7 @@ public record CreateOrderCommand : IRequest
 
     public IEnumerable<OrderItemDto> OrderItems { get; init; } = [];
 
-    internal class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand>
+    internal class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, int>
     {
         private readonly IOrderRepository _orderRepository;
         private readonly IOrderingIntegrationEventService _orderingIntegrationEventService;
@@ -47,7 +47,7 @@ public record CreateOrderCommand : IRequest
             _timeProvider = timeProvider;
         }
 
-        public async Task Handle(CreateOrderCommand request, CancellationToken cancellationToken)
+        public async Task<int> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
         {
             var shippingAddress = new Address(request.ShippingAddress.Street, request.ShippingAddress.City, request.ShippingAddress.State, request.ShippingAddress.Country, request.ShippingAddress.ZipCode);
             var billingAddress = new Address(request.BillingAddress.Street, request.BillingAddress.City, request.BillingAddress.State, request.BillingAddress.Country, request.BillingAddress.ZipCode);
@@ -68,6 +68,8 @@ public record CreateOrderCommand : IRequest
 
             await _orderRepository.AddAsync(order);
             await _orderRepository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+
+            return order.Id;
         }
     }
 }

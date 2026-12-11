@@ -1,6 +1,5 @@
-﻿global using Ardalis.GuardClauses;
-global using Dapper;
-global using DapperQueryBuilder;
+﻿global using Dapper;
+global using InterpolatedSql.Dapper;
 global using MediatR;
 global using Microsoft.Extensions.Logging;
 global using Playground.Application.Common.Dtos;
@@ -11,7 +10,6 @@ global using Playground.Application.Services;
 global using Playground.Domain.Entities.Aggregates.BuyerAggregate;
 global using Playground.Domain.Entities.Aggregates.OrderAggregate;
 global using Playground.Domain.Events;
-global using Playground.Domain.Services;
 global using System;
 global using System.Collections.Generic;
 global using System.Linq;

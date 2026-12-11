@@ -22,8 +22,8 @@ public record GetOrderByIdQuery(int OrderId) : IRequest<GetOrderByIdQueryResult>
 
             await connection.OpenAsync(cancellationToken);
 
-            // https://github.com/Drizin/DapperQueryBuilder
-            var query = connection.QueryBuilder(
+            // https://github.com/Drizin/InterpolatedSql/tree/main/src/InterpolatedSql.Dapper
+            var query = connection.SqlBuilder(
                @$"SELECT
                     o.{nameof(Order.Id):raw} as {nameof(GetOrderByIdQueryResult.OrderNumber):raw},
                     o.{nameof(Order.OrderDate):raw} as {nameof(GetOrderByIdQueryResult.Date):raw},
