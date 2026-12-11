@@ -18,8 +18,11 @@ public static class DependencyInjection
                 .AddRabbitMQ(async sp =>
                 {
                     var connection = sp.GetRequiredService<IRabbitMQPersistentConnection>();
+                                        
+                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
 
-                    await connection.TryConnectAsync(CancellationToken.None);
+                    if (!await connection.TryConnectAsync(timeout.Token))
+                        throw new InvalidOperationException("RabbitMQ is not connected.");
 
                     return connection.Connection;
 
@@ -30,11 +33,11 @@ public static class DependencyInjection
                 .AddSingleton<IRabbitMQPersistentConnection, DefaultRabbitMQPersistentConnection>(sp =>
                 {
                     var rabbitMqSettings = sp.GetRequiredService<IOptions<RabbitMqSettings>>().Value;
-                    var connectionFactory = rabbitMqSettings.ToConnectionFactory();
                     var logger = sp.GetRequiredService<ILogger<DefaultRabbitMQPersistentConnection>>();
 
-                    return new DefaultRabbitMQPersistentConnection(connectionFactory, logger, rabbitMqSettings.CreateConnectionRetryCount);
-                });
+                    return new DefaultRabbitMQPersistentConnection(rabbitMqSettings.ToConnectionFactory(), rabbitMqSettings.ConnectFailureCooldown, logger);
+                })
+                .AddSingleton<IRabbitMqPublisher, RabbitMqPublisher>();
         }
     }
 }

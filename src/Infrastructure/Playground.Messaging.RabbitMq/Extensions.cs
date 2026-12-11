@@ -6,10 +6,20 @@ internal static class Extensions
     {
         public IConnectionFactory ToConnectionFactory() => new ConnectionFactory
         {
+            HostName = rabbitMqSettings.HostName,
+            Port = rabbitMqSettings.Port,
+            VirtualHost = rabbitMqSettings.VirtualHost,
             UserName = rabbitMqSettings.UserName,
             Password = rabbitMqSettings.Password,
-            HostName = rabbitMqSettings.HostName,
-            ClientProvidedName = rabbitMqSettings.ClientProvidedConnectionName
+            ClientProvidedName = rabbitMqSettings.ClientProvidedConnectionName,
+            RequestedConnectionTimeout = rabbitMqSettings.ConnectionTimeout,
+
+            // Once connected, the client re-establishes a lost connection by itself and restores its channels,
+            // exchanges, queues and consumers. Application code must NOT open a second connection meanwhile.
+            AutomaticRecoveryEnabled = true,
+            TopologyRecoveryEnabled = true,
+            NetworkRecoveryInterval = TimeSpan.FromSeconds(5),
+            RequestedHeartbeat = TimeSpan.FromSeconds(30)
         };
     }
 }

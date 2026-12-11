@@ -75,27 +75,27 @@ public record GetOrderByIdQuery(int OrderId) : IRequest<GetOrderByIdQueryResult>
             {
                 var orderitem = new OrderitemDto
                 {
-                    ProductName = item.productname,
-                    Units = item.units,
-                    UnitPrice = (double)item.unitprice,
-                    PictureUrl = item.pictureurl
+                    ProductName = item.ProductName,
+                    Units = item.Units,
+                    UnitPrice = (double)item.UnitPrice,
+                    PictureUrl = item.PictureUrl
                 };
 
-                total += item.units * item.unitprice;
+                total += item.Units * item.UnitPrice;
 
                 orderItems.Add(orderitem);
             }
 
             return new()
             {
-                OrderNumber = result[0].ordernumber,
-                Date = result[0].date,
-                Status = OrderStatus.FromValue((int)result[0].statusid).Name,
-                Description = result[0].description,
-                Street = result[0].street,
-                City = result[0].city,
-                ZipCode = result[0].zipcode,
-                Country = result[0].country,
+                OrderNumber = result[0].OrderNumber,
+                Date = result[0].Date,
+                Status = OrderStatus.FromValue((int)result[0].StatusId).Name,
+                Description = result[0].Description,
+                Street = result[0].Street,
+                City = result[0].City,
+                ZipCode = result[0].ZipCode,
+                Country = result[0].Country,
                 OrderItems = orderItems,
                 Total = total
             };

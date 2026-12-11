@@ -24,21 +24,42 @@ internal class IntegrationEventLogService : IIntegrationEventLogService, IDispos
         return await RetrieveEventLogsBasedOnFilterAsync(e => e.TransactionId == tid && e.PublishState == EventState.NotPublished, cancellationToken);
     }
 
-    public Task<IEnumerable<IntegrationEventLogEntry>> RetrieveEventLogsFailedToPublishPublishAsync(CancellationToken cancellationToken)
+    public Task<IEnumerable<IntegrationEventLogEntry>> RetrieveEventLogsToRetryAsync(DateTime pendingCreatedBefore, int maxAttempts, int batchSize, CancellationToken cancellationToken)
     {
-        return RetrieveEventLogsBasedOnFilterAsync(e => e.PublishState == EventState.PublishedFailed, cancellationToken);
+        return RetrieveEventLogsBasedOnFilterAsync(
+            e => e.TimesSent < maxAttempts
+                 && (e.PublishState == EventState.PublishedFailed
+                     || ((e.PublishState == EventState.NotPublished || e.PublishState == EventState.InProgress) && e.CreationTime < pendingCreatedBefore)),
+            cancellationToken,
+            batchSize);
     }
 
-    public Task SaveEventAsync(IntegrationEvent integrationEvent, IDbContextTransaction transaction)
+    public async Task SaveEventAsync(IntegrationEvent integrationEvent, IDbContextTransaction transaction)
     {
         ArgumentNullException.ThrowIfNull(transaction);
 
         var eventLogEntry = new IntegrationEventLogEntry(integrationEvent, transaction.TransactionId);
+        var dbTransaction = transaction.GetDbTransaction();
 
-        _integrationEventLogContext.Database.UseTransaction(transaction.GetDbTransaction());
-        _integrationEventLogContext.IntegrationEventEntries.Add(eventLogEntry);
+        // The outbox entry must be committed in the SAME transaction as the business data. A transaction belongs to a
+        // connection, so this context must use the business context's connection (both point at the same database).
+        if (_integrationEventLogContext.Database.GetDbConnection() != dbTransaction.Connection)
+            _integrationEventLogContext.Database.SetDbConnection(dbTransaction.Connection);
 
-        return _integrationEventLogContext.SaveChangesAsync();
+        await _integrationEventLogContext.Database.UseTransactionAsync(dbTransaction);
+
+        try
+        {
+            _integrationEventLogContext.IntegrationEventEntries.Add(eventLogEntry);
+
+            await _integrationEventLogContext.SaveChangesAsync();
+        }
+        finally
+        {
+            // Don't keep a reference to a transaction this context doesn't own: once it is committed, later queries
+            // through this context (e.g. publishing after the commit) would fail with "transaction has completed".
+            await _integrationEventLogContext.Database.UseTransactionAsync(null);
+        }
     }
 
     public async Task SaveEventAndPlaygroundChangesAsync(IntegrationEvent integrationEvent)
@@ -76,15 +97,15 @@ internal class IntegrationEventLogService : IIntegrationEventLogService, IDispos
         _isDisposed = true;
     }
 
-    private async Task<IEnumerable<IntegrationEventLogEntry>> RetrieveEventLogsBasedOnFilterAsync(Expression<Func<IntegrationEventLogEntry, bool>> filter, CancellationToken cancellationToken)
+    private async Task<IEnumerable<IntegrationEventLogEntry>> RetrieveEventLogsBasedOnFilterAsync(Expression<Func<IntegrationEventLogEntry, bool>> filter, CancellationToken cancellationToken, int? take = null)
     {
-        var result = await _integrationEventLogContext.IntegrationEventEntries
+        var query = _integrationEventLogContext.IntegrationEventEntries
            .Where(filter)
-           .ToListAsync(cancellationToken);
+           .OrderBy(e => e.CreationTime); // publish in the order the events happened
 
-        return result
-            .OrderBy(o => o.CreationTime)
-            .Select(e => e.DeserializeJsonContent());
+        var result = await (take is null ? query : query.Take(take.Value)).ToListAsync(cancellationToken);
+
+        return result.Select(e => e.DeserializeJsonContent());
     }
 
     private async Task UpdateEventStatusAsync(Guid eventId, EventState status)

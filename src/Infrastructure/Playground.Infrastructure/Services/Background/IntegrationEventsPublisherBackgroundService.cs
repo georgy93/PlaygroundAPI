@@ -3,6 +3,7 @@
 using Application.Common.Integration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Playground.Messaging.RabbitMq.Abstract;
 
 /// <summary>
 /// Outbox relay: (re)publishes integration events that weren't published right after their commit.
@@ -11,6 +12,7 @@ using Microsoft.Extensions.Logging;
 /// <item>NotPublished / InProgress older than <see cref="PendingGracePeriod"/>: the publish after commit never ran or the process died mid-publish.</item>
 /// </list>
 /// After <see cref="MaxPublishAttempts"/> attempts an event is left as PublishedFailed for someone to look at.
+/// Runs are skipped while RabbitMQ is unreachable, so an outage doesn't use up attempts.
 /// Single instance: otherwise every API instance would publish the same events.
 /// </summary>
 internal class IntegrationEventsPublisherBackgroundService(IServiceScopeFactory scopeFactory, ILogger<IntegrationEventsPublisherBackgroundService> logger)
@@ -28,6 +30,16 @@ internal class IntegrationEventsPublisherBackgroundService(IServiceScopeFactory 
 
     protected override async Task ExecuteOnceAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
+        // Every publish attempt counts towards MaxPublishAttempts, so don't attempt while the broker is unreachable or blocked:
+        // otherwise an outage longer than MaxPublishAttempts * Period would make the outbox give up on every pending event.
+        var rabbitMqConnection = services.GetRequiredService<IRabbitMQPersistentConnection>();
+
+        if (!await rabbitMqConnection.TryConnectAsync(cancellationToken) || rabbitMqConnection.IsBlocked)
+        {
+            logger.LogDebug("RabbitMQ is unavailable; outbox relay skipped this run.");
+            return;
+        }
+
         var integrationEventsPublisher = services.GetRequiredService<IIntegrationEventsService>();
         var integrationEventLogService = services.GetRequiredService<IIntegrationEventLogService>();
 

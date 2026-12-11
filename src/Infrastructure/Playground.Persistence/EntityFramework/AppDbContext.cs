@@ -120,12 +120,12 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
         return await base.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<IDbContextTransaction> BeginTransactionAsync()
+    public async Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
     {
         if (HasActiveTransaction)
             return null;
 
-        _currentTransaction = await Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
+        _currentTransaction = await Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
         return _currentTransaction;
     }
@@ -140,29 +140,34 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
         try
         {
             await SaveChangesAsync(CancellationToken.None);
-            await transaction.CommitAsync();
+            await transaction.CommitAsync(CancellationToken.None);
         }
         catch
         {
-            RollbackTransaction();
+            await RollbackTransactionAsync();
             throw;
         }
         finally
         {
-            DisposeTransaction();
+            await DisposeTransactionAsync();
         }
     }
 
-    public void RollbackTransaction()
+    public async Task RollbackTransactionAsync()
     {
+        if (!HasActiveTransaction)
+            return;
+
         try
         {
-            _currentTransaction?.Rollback();
+            await _currentTransaction.RollbackAsync(CancellationToken.None);
         }
-        finally
+        catch (Exception ex)
         {
-            DisposeTransaction();
+            _logger?.LogWarning(ex, "Rolling back transaction {TransactionId} failed.", _currentTransaction.TransactionId);
         }
+
+        await DisposeTransactionAsync();
     }
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -172,12 +177,21 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
         base.OnModelCreating(builder);
     }
 
-    private void DisposeTransaction()
+    private async Task DisposeTransactionAsync()
     {
-        if (HasActiveTransaction)
+        if (!HasActiveTransaction)
+            return;
+
+        var transaction = _currentTransaction;
+        _currentTransaction = null;
+
+        try
         {
-            _currentTransaction.Dispose();
-            _currentTransaction = null;
+            await transaction.DisposeAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Disposing transaction {TransactionId} failed.", transaction.TransactionId);
         }
     }
 }
