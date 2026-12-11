@@ -4,6 +4,7 @@ using Application.Common.Integration;
 using Application.Interfaces;
 using Application.Interfaces.Gateways;
 using Authorization;
+using DistributedLocking;
 using Identity;
 using Identity.Services;
 using Messaging.Integration;
@@ -35,6 +36,7 @@ public static class DependencyInjection
     {
         public IServiceCollection AddInfrastructure(IConfiguration configuration) => services
             .AddCaching(configuration)
+            .AddDistributedLocking(configuration)
             .AddCustomAuthentication(configuration)
             .AddCustomAuthorization()
             .AddServices()
@@ -72,6 +74,31 @@ public static class DependencyInjection
                 .AsHybridCache();
 
             return services;
+        }
+
+        // Lock shared by all instances of the API, e.g. so that a background job runs on one instance at a time.
+        // "DistributedLock:Provider": SqlServer (default, sp_getapplock), Postgres (advisory lock)
+        // or Redis (uses the IConnectionMultiplexer above).
+        private IServiceCollection AddDistributedLocking(IConfiguration configuration)
+        {
+            var section = configuration.GetSection(DistributedLockSettings.SectionName);
+            var provider = section.Get<DistributedLockSettings>()?.Provider ?? DistributedLockProvider.SqlServer;
+
+            services
+                .AddOptions<DistributedLockSettings>()
+                .Bind(section)
+                .Validate(settings => settings.KeepAliveInterval > TimeSpan.Zero && settings.KeepAliveInterval < settings.LeaseDuration,
+                          $"{DistributedLockSettings.SectionName}:{nameof(DistributedLockSettings.KeepAliveInterval)} must be positive and shorter than {nameof(DistributedLockSettings.LeaseDuration)}.")
+                .ValidateOnStart();
+
+            // Both implementations are stateless (each held lock carries its own connection / token), so singleton.
+            return provider switch
+            {
+                DistributedLockProvider.SqlServer => services.AddSingleton<IDistributedLock, SqlServerDistributedLock>(),
+                DistributedLockProvider.Redis => services.AddSingleton<IDistributedLock, RedisDistributedLock>(),
+                DistributedLockProvider.Postgres => services.AddSingleton<IDistributedLock, PostgresDistributedLock>(),
+                _ => throw new InvalidOperationException($"Unknown distributed lock provider '{provider}'.")
+            };
         }
 
         private IServiceCollection AddCustomAuthentication(IConfiguration configuration)

@@ -2,22 +2,22 @@
 
 using Confluent.Kafka;
 using Domain.ValueObjects;
-using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Playground.Messaging.Kafka.Serialization.Json;
 
-internal class KafkaProducerBackgroundService : BackgroundService
+/// <summary>
+/// Produces a "ping" every 5 seconds. Single instance: one ping per period for the whole cluster, not one per API instance.
+/// </summary>
+internal class KafkaProducerBackgroundService : SingleInstanceBackgroundService
 {
-    private readonly Random rnd = new();
-    private readonly string _topic;
+    private const string Topic = "ping-pong";
+
     private readonly IProducer<Null, Ping> _producer;
-    private readonly ILogger<KafkaProducerBackgroundService> _logger;
-    private readonly PeriodicTimer _periodicTimer = new(TimeSpan.FromSeconds(5));
 
-    public KafkaProducerBackgroundService(ILogger<KafkaProducerBackgroundService> logger)
+    public KafkaProducerBackgroundService(IServiceScopeFactory scopeFactory, ILogger<KafkaProducerBackgroundService> logger)
+        : base(scopeFactory, logger)
     {
-        _logger = logger;
-
         var cfg = new ProducerConfig
         {
             BootstrapServers = "kafka:9092",
@@ -30,43 +30,25 @@ internal class KafkaProducerBackgroundService : BackgroundService
 
         _producer = new ProducerBuilder<Null, Ping>(cfg)
             .SetValueSerializer(new JsonMessageSerializer<Ping>())
-            .SetErrorHandler((_, error) => Console.WriteLine(error.Reason))
+            .SetErrorHandler((_, error) => logger.LogError("Kafka producer error: {Reason}", error.Reason))
             .Build();
-
-        _topic = "ping-pong";
     }
 
-    protected override Task ExecuteAsync(CancellationToken stoppingToken) => Task.Run(async () =>
+    protected override string LockName => "kafka-ping-producer";
+
+    protected override TimeSpan Period => TimeSpan.FromSeconds(5);
+
+    protected override async Task ExecuteOnceAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
-        try
-        {
-            await StartProducerLoopAsync(stoppingToken);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error");
+        var ping = new Ping(Random.Shared.Next(1, 101), DateTime.UtcNow);
 
-            throw;
-        }
-        finally
-        {
-            _producer.Dispose();
-        }
-    },
-    stoppingToken);
+        await _producer.ProduceAsync(Topic, new Message<Null, Ping> { Value = ping }, cancellationToken);
+    }
 
-    private async Task StartProducerLoopAsync(CancellationToken cancellationToken)
+    public override void Dispose()
     {
-        while (await _periodicTimer.WaitForNextTickAsync(cancellationToken) && !cancellationToken.IsCancellationRequested)
-        {
-            var ping = new Ping(rnd.Next(1, 101), DateTime.UtcNow);
-
-            var message = new Message<Null, Ping>
-            {
-                Value = ping
-            };
-
-            await _producer.ProduceAsync(_topic, message, cancellationToken);
-        }
+        _producer.Dispose();
+        base.Dispose();
+        GC.SuppressFinalize(this);
     }
 }

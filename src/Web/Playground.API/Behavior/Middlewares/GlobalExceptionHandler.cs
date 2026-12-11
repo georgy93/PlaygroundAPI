@@ -3,6 +3,7 @@
 using Domain.Exceptions;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
 /// <summary>
@@ -10,6 +11,7 @@ using System.Text.Json;
 /// <list type="table">
 /// <item>ValidationException  -> 400, ValidationProblemDetails with all errors grouped by property</item>
 /// <item>BusinessException    -> its HttpStatusCode (422 by default, 404 for RecordNotFoundException)</item>
+/// <item>DbUpdateConcurrencyException -> 409, another request changed the same aggregate in between (optimistic concurrency)</item>
 /// <item>request aborted      -> 499, nothing written (the client is gone)</item>
 /// <item>anything else        -> 500, no internal details (exception details only in Development, see AddProblemDetails)</item>
 /// </list>
@@ -17,9 +19,6 @@ using System.Text.Json;
 /// </summary>
 public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetailsService, ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
-    // Non-standard (nginx) status code for "client closed the connection before the response was sent".
-    public const int Status499ClientClosedRequest = 499;
-
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         if (httpContext.Response.HasStarted)
@@ -33,7 +32,7 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
         {
             logger.LogInformation("Request {Method} {Path} was aborted by the client.", httpContext.Request.Method, httpContext.Request.Path);
 
-            httpContext.Response.StatusCode = Status499ClientClosedRequest;
+            httpContext.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
 
             return true;
         }
@@ -42,6 +41,7 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
         {
             ValidationException validationException => CreateValidationProblemDetails(validationException),
             BusinessException businessException => CreateBusinessProblemDetails(httpContext, businessException),
+            DbUpdateConcurrencyException => CreateConcurrencyConflictProblemDetails(httpContext),
             _ => CreateUnexpectedProblemDetails(httpContext, exception)
         };
 
@@ -54,8 +54,7 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
             Exception = exception
         });
     }
-
-    // Expected client error: no log, the response says everything.
+    
     private static HttpValidationProblemDetails CreateValidationProblemDetails(ValidationException exception)
     {
         var errors = exception.Errors
@@ -71,7 +70,6 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
 
     private ProblemDetails CreateBusinessProblemDetails(HttpContext httpContext, BusinessException exception)
     {
-        // A business rule rejection is the client's problem, not a server failure: Warning, without the stack trace.
         logger.LogWarning("{ExceptionType} on {Method} {Path}: {Message}", exception.GetType().Name, httpContext.Request.Method, httpContext.Request.Path, exception.Message);
 
         return new ProblemDetails
@@ -81,11 +79,23 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
         };
     }
 
+    // Optimistic concurrency: the aggregate's VersionId changed since it was loaded, i.e. another request (possibly on
+    // another API instance) saved it in between. Nothing was overwritten; the client should reload and retry.
+    private ProblemDetails CreateConcurrencyConflictProblemDetails(HttpContext httpContext)
+    {
+        logger.LogWarning("Concurrency conflict on {Method} {Path}: the data was modified by another request.", httpContext.Request.Method, httpContext.Request.Path);
+
+        return new ProblemDetails
+        {
+            Status = StatusCodes.Status409Conflict,
+            Detail = "The resource was modified by another request. Reload it and try again."
+        };
+    }
+
     private ProblemDetails CreateUnexpectedProblemDetails(HttpContext httpContext, Exception exception)
     {
         logger.LogError(exception, "Unhandled exception on {Method} {Path}.", httpContext.Request.Method, httpContext.Request.Path);
 
-        // Never leak exception messages: they can contain SQL, connection strings, internal names...
         return new ProblemDetails
         {
             Status = StatusCodes.Status500InternalServerError,
