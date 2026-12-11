@@ -60,7 +60,7 @@ public class OrdersControllerTests : IntegrationTest
         await AuthenticateAsync(TestCancellationToken);
 
         // Act
-        var response = await TestClient.PutAsync(OrderRoute(route, 987654), null, TestCancellationToken);
+        var response = await TestClient.PostAsync(OrderRoute(route, 987654), null, TestCancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -73,7 +73,7 @@ public class OrdersControllerTests : IntegrationTest
         await AuthenticateAsync(TestCancellationToken);
 
         // Act
-        var response = await TestClient.PutAsync(OrderRoute(ApiRoutes.Orders.Ship, 0), null, TestCancellationToken);
+        var response = await TestClient.PostAsync(OrderRoute(ApiRoutes.Orders.Ship, 0), null, TestCancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -86,7 +86,7 @@ public class OrdersControllerTests : IntegrationTest
         await AuthenticateAsync(TestCancellationToken);
 
         // Act
-        var response = await TestClient.PutAsJsonAsync(OrderRoute(ApiRoutes.Orders.SetStockRejected, 1), Array.Empty<int>(), TestCancellationToken);
+        var response = await TestClient.PostAsJsonAsync(OrderRoute(ApiRoutes.Orders.SetStockRejected, 1), Array.Empty<int>(), TestCancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

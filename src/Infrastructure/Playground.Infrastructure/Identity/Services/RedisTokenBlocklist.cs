@@ -15,8 +15,15 @@ internal sealed class RedisTokenBlocklist(IConnectionMultiplexer redis, IOptions
         if (timeToLive <= TimeSpan.Zero)
             return;
 
-        await redis.GetDatabase().StringSetAsync(KeyPrefix + tokenId, 1, timeToLive);
+        var redisDatabase = redis.GetDatabase();
+
+        await redisDatabase.StringSetAsync(KeyPrefix + tokenId, 1, timeToLive);
     }
 
-    public Task<bool> IsBlockedAsync(string tokenId) => redis.GetDatabase().KeyExistsAsync(KeyPrefix + tokenId);
+    public Task<bool> IsBlockedAsync(string tokenId)
+    {
+        var redisDatabase = redis.GetDatabase();
+
+        return redisDatabase.KeyExistsAsync(KeyPrefix + tokenId);
+    }
 }

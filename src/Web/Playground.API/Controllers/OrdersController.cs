@@ -47,7 +47,7 @@ public class OrdersController : BaseController
     /// <summary>
     /// Moves a submitted order to awaiting stock validation
     /// </summary>
-    [HttpPut(ApiRoutes.Orders.SetAwaitingValidation)]
+    [HttpPost(ApiRoutes.Orders.SetAwaitingValidation)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -58,7 +58,7 @@ public class OrdersController : BaseController
     /// <summary>
     /// Confirms that all the items of an order awaiting validation are in stock
     /// </summary>
-    [HttpPut(ApiRoutes.Orders.SetStockConfirmed)]
+    [HttpPost(ApiRoutes.Orders.SetStockConfirmed)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -72,7 +72,7 @@ public class OrdersController : BaseController
     /// <param name="orderId">The order</param>
     /// <param name="rejectedProductIds">The ids of the products that are out of stock</param>
     /// <param name="cancellationToken">The request cancellation</param>
-    [HttpPut(ApiRoutes.Orders.SetStockRejected)]
+    [HttpPost(ApiRoutes.Orders.SetStockRejected)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -83,7 +83,7 @@ public class OrdersController : BaseController
     /// <summary>
     /// Marks an order with confirmed stock as paid
     /// </summary>
-    [HttpPut(ApiRoutes.Orders.SetPaid)]
+    [HttpPost(ApiRoutes.Orders.SetPaid)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -94,7 +94,7 @@ public class OrdersController : BaseController
     /// <summary>
     /// Ships a paid order
     /// </summary>
-    [HttpPut(ApiRoutes.Orders.Ship)]
+    [HttpPost(ApiRoutes.Orders.Ship)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -105,7 +105,7 @@ public class OrdersController : BaseController
     /// <summary>
     /// Cancels an order that is not paid yet
     /// </summary>
-    [HttpPut(ApiRoutes.Orders.Cancel)]
+    [HttpPost(ApiRoutes.Orders.Cancel)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
