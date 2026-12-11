@@ -17,7 +17,8 @@ public class OrdersController : BaseController
 
     [HttpPost(ApiRoutes.Orders.Create)]
     [ProducesResponseType(typeof(int), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> PlaceOrderAsync(CreateOrderCommand command, CancellationToken cancellationToken)
     {
         var orderId = await Mediator.Send(command, cancellationToken);

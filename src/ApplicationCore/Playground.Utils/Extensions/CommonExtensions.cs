@@ -1,19 +1,19 @@
 ﻿namespace Playground.Utils.Extensions;
 
-using Newtonsoft.Json;
-using Newtonsoft.Json.Serialization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 public static class CommonExtensions
 {
-    private static readonly IContractResolver DefaultContractResolver = new DefaultContractResolver();
+    private static readonly JsonSerializerOptions BeautifyOptions = new()
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
 
     public static bool HasPassed(this DateTime date) => date < DateTime.Now;
 
-    public static string Beautify(this object obj, IContractResolver contractResolver = null) => JsonConvert
-        .SerializeObject(obj, new JsonSerializerSettings
-        {
-            NullValueHandling = NullValueHandling.Ignore,
-            Formatting = Formatting.Indented,
-            ContractResolver = contractResolver ?? DefaultContractResolver
-        });
+    // obj.GetType(): serialize the runtime type, so that all properties of derived/anonymous types are written.
+    public static string Beautify(this object obj, JsonSerializerOptions options = null)
+        => JsonSerializer.Serialize(obj, obj?.GetType() ?? typeof(object), options ?? BeautifyOptions);
 }

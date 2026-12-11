@@ -23,7 +23,7 @@ internal class RequestExceptionHandlingBehavior : DelegatingHandler
         {
             var logData = new
             {
-                HttpMethod = request.Method,
+                HttpMethod = request.Method.Method,
                 Uri = request.RequestUri,
                 RequestPayload = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken)
             };

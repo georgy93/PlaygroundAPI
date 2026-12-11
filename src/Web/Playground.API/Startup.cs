@@ -32,15 +32,18 @@ public class Startup
     // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
     public virtual void Configure(IApplicationBuilder app)
     {
-        if (Environment.IsDevelopment())
-        {
-            app.UseDeveloperExceptionPage();
-            // IdentityModelEventSource.ShowPII = true;
-        }
-        else
+        // First, so that it catches exceptions from every middleware after it (routing, CORS, auth, health checks...).
+        // Errors are ProblemDetails in every environment; in Development they also carry the exception details (see AddProblemDetails).
+        app.UseExceptionHandler();
+        // Bare error status codes without a body (e.g. 404 for an unknown route, 401 from auth) also get a ProblemDetails body.
+        app.UseStatusCodePages();
+
+        if (!Environment.IsDevelopment())
         {
             app.UseHsts();
         }
+
+        // IdentityModelEventSource.ShowPII = true;
 
         // The order of the middleware is considered so it must be paid attention!
         app.UseSwagger(Configuration)
@@ -51,7 +54,6 @@ public class Startup
            .UseCustomHealthChecks("/health")
            .UseAuthentication()
            .UseAuthorization()
-           .UseExceptionHandler(_ => { })
            .UseEndpoints(endpoints =>
            {
                endpoints.MapControllers();

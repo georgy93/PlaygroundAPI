@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.Common.Integration;
 
-using Newtonsoft.Json;
+using System.Text.Json;
 
 public class IntegrationEventLogEntry
 {
@@ -10,7 +10,8 @@ public class IntegrationEventLogEntry
     {
         EventId = integrationEvent.Id;
         CreationTime = integrationEvent.CreationDate;
-        MessageJsonContent = JsonConvert.SerializeObject(integrationEvent);
+        // Serialize as the runtime type: with the static type (IntegrationEvent), System.Text.Json writes only the base properties.
+        MessageJsonContent = JsonSerializer.Serialize(integrationEvent, integrationEvent.GetType());
         PublishState = EventState.NotPublished;
         TimesSent = 0;
         TransactionId = transactionId.ToString();
@@ -40,7 +41,7 @@ public class IntegrationEventLogEntry
     public IntegrationEventLogEntry DeserializeJsonContent()
     {
         if (IntegrationEvent == null)
-            IntegrationEvent = JsonConvert.DeserializeObject(MessageJsonContent, Type) as IntegrationEvent;
+            IntegrationEvent = JsonSerializer.Deserialize(MessageJsonContent, Type) as IntegrationEvent;
 
         return this;
     }

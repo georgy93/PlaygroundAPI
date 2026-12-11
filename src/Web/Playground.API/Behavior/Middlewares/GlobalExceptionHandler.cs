@@ -1,70 +1,100 @@
 ﻿namespace Playground.API.Behavior.Middlewares;
 
 using Domain.Exceptions;
-using DTOs;
+using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
-using System.Threading;
+using System.Text.Json;
 
-public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
+/// <summary>
+/// Single place that turns exceptions into RFC 7807 ProblemDetails responses:
+/// <list type="table">
+/// <item>ValidationException  -> 400, ValidationProblemDetails with all errors grouped by property</item>
+/// <item>BusinessException    -> its HttpStatusCode (422 by default, 404 for RecordNotFoundException)</item>
+/// <item>request aborted      -> 499, nothing written (the client is gone)</item>
+/// <item>anything else        -> 500, no internal details (exception details only in Development, see AddProblemDetails)</item>
+/// </list>
+/// The body always carries a traceId (added by the ProblemDetails service) to correlate with the logs.
+/// </summary>
+public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetailsService, ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
+    // Non-standard (nginx) status code for "client closed the connection before the response was sent".
+    public const int Status499ClientClosedRequest = 499;
+
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        if (!CanHandleException(httpContext))
-            return false;
-
-        if (exception is BusinessException businessEx)
-            await HandleBusinessExceptionAsync(httpContext, businessEx, cancellationToken);
-        else
-            await HandleExceptionAsync(httpContext, exception, cancellationToken);
-
-        return true;
-    }
-
-    private bool CanHandleException(HttpContext context)
-    {
-        if (context.Response.HasStarted)
+        if (httpContext.Response.HasStarted)
         {
-            logger.LogWarning("Cannot handle error. The response has already started.");
+            logger.LogError(exception, "Unhandled exception for {Method} {Path}, but the response has already started.", httpContext.Request.Method, httpContext.Request.Path);
 
             return false;
         }
 
-        return true;
+        if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
+        {
+            logger.LogInformation("Request {Method} {Path} was aborted by the client.", httpContext.Request.Method, httpContext.Request.Path);
+
+            httpContext.Response.StatusCode = Status499ClientClosedRequest;
+
+            return true;
+        }
+
+        var problemDetails = exception switch
+        {
+            ValidationException validationException => CreateValidationProblemDetails(validationException),
+            BusinessException businessException => CreateBusinessProblemDetails(httpContext, businessException),
+            _ => CreateUnexpectedProblemDetails(httpContext, exception)
+        };
+
+        httpContext.Response.StatusCode = problemDetails.Status!.Value;
+
+        return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = httpContext,
+            ProblemDetails = problemDetails,
+            Exception = exception
+        });
     }
 
-    private async Task HandleBusinessExceptionAsync(HttpContext httpContext, BusinessException businessException, CancellationToken cancellationToken)
+    // Expected client error: no log, the response says everything.
+    private static HttpValidationProblemDetails CreateValidationProblemDetails(ValidationException exception)
     {
-        var logData = new { httpContext.Request.Path, Error = businessException.ToString() };
+        var errors = exception.Errors
+            .GroupBy(error => ToCamelCasePath(error.PropertyName))
+            .ToDictionary(group => group.Key, group => group.Select(error => error.ErrorMessage).Distinct().ToArray());
 
-        logger.LogError(businessException, "{Exception}", logData);
-
-        var errorResponse = CreateErrorResponse(businessException);
-
-        httpContext.Response.StatusCode = businessException.HttpStatusCode;
-
-        await httpContext.Response.WriteAsJsonAsync(errorResponse, cancellationToken);
+        return new HttpValidationProblemDetails(errors)
+        {
+            Status = StatusCodes.Status400BadRequest,
+            Title = "One or more validation errors occurred."
+        };
     }
 
-    private async Task HandleExceptionAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+    private ProblemDetails CreateBusinessProblemDetails(HttpContext httpContext, BusinessException exception)
     {
-        logger.LogError(exception, "{Path}", httpContext.Request.Path);
+        // A business rule rejection is the client's problem, not a server failure: Warning, without the stack trace.
+        logger.LogWarning("{ExceptionType} on {Method} {Path}: {Message}", exception.GetType().Name, httpContext.Request.Method, httpContext.Request.Path, exception.Message);
 
-        var errorResponse = CreateDefaultErrorResponse(exception);
-
-        httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
-
-        await httpContext.Response.WriteAsJsonAsync(errorResponse, cancellationToken);
+        return new ProblemDetails
+        {
+            Status = exception.HttpStatusCode,
+            Detail = exception.Message
+        };
     }
 
-    private ErrorResponse CreateErrorResponse(BusinessException businessException) => new()
+    private ProblemDetails CreateUnexpectedProblemDetails(HttpContext httpContext, Exception exception)
     {
-        //ErrorCode = businessException.ErrorCode,
-        //Description = businessException.Message
-    };
+        logger.LogError(exception, "Unhandled exception on {Method} {Path}.", httpContext.Request.Method, httpContext.Request.Path);
 
-    private ErrorResponse CreateDefaultErrorResponse(Exception exception) => new()
-    {
-        ErrorCode = "InternalServerError",
-        Description = "InternalServerError"
-    };
+        // Never leak exception messages: they can contain SQL, connection strings, internal names...
+        return new ProblemDetails
+        {
+            Status = StatusCodes.Status500InternalServerError,
+            Title = "An unexpected error occurred."
+        };
+    }
+
+    // "ShippingAddress.City" -> "shippingAddress.city", "OrderItems[0].Units" -> "orderItems[0].units":
+    // matches the camelCase JSON the client sent (and the keys [ApiController] model-binding errors use).
+    private static string ToCamelCasePath(string propertyName) => string.Join('.',
+        propertyName.Split('.').Select(JsonNamingPolicy.CamelCase.ConvertName));
 }

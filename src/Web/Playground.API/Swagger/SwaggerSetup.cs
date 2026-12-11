@@ -53,7 +53,6 @@ public static class SwaggerSetup
               </PropertyGroup>
             */
         })
-        .AddSwaggerGenNewtonsoftSupport() // fix performance issue on swagger UI
         .AddSwaggerExamplesFromAssemblyOf<Startup>();
 
 
