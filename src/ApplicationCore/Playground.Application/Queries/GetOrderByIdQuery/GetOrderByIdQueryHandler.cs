@@ -22,25 +22,23 @@ public record GetOrderByIdQuery(int OrderId) : IRequest<GetOrderByIdQueryResult>
 
             await connection.OpenAsync(cancellationToken);
 
-            // TODO: FIX DB SCHEMA and query properties
             // https://github.com/Drizin/DapperQueryBuilder
             var query = connection.QueryBuilder(
                @$"SELECT
                     o.{nameof(Order.Id):raw} as {nameof(GetOrderByIdQueryResult.OrderNumber):raw},
                     o.{nameof(Order.OrderDate):raw} as {nameof(GetOrderByIdQueryResult.Date):raw},
-                    o.Description as {nameof(GetOrderByIdQueryResult.Description):raw},
+                    '' as {nameof(GetOrderByIdQueryResult.Description):raw},
                     o.ShippingCity as {nameof(GetOrderByIdQueryResult.City):raw},
                     o.ShippingCountry as {nameof(GetOrderByIdQueryResult.Country):raw},
                     o.ShippingStreet as {nameof(GetOrderByIdQueryResult.Street):raw},
                     o.ShippingZipCode as {nameof(GetOrderByIdQueryResult.ZipCode):raw},
-                    os.Name as {nameof(GetOrderByIdQueryResult.Status):raw},
+                    o.OrderStatusId as StatusId,
                     oi.{nameof(OrderItem.ProductName):raw} as {nameof(OrderitemDto.ProductName):raw},
                     oi.{nameof(OrderItem.Units):raw} as {nameof(OrderitemDto.Units):raw},
                     oi.{nameof(OrderItem.UnitPrice):raw} as {nameof(OrderitemDto.UnitPrice):raw},
                     oi.{nameof(OrderItem.PictureUri):raw} as {nameof(OrderitemDto.PictureUrl):raw}
-                FROM ordering.Orders o
-                LEFT JOIN ordering.Orderitems oi ON o.Id = oi.orderid
-                LEFT JOIN ordering.orderstatus os on o.OrderStatusId = os.Id
+                FROM playground.Orders o
+                LEFT JOIN dbo.OrderItem oi ON o.Id = oi.OrderId
                 WHERE o.Id = {request.OrderId}");
 
             var result = await query.QueryAsync<dynamic>(commandTimeout: 5, cancellationToken: cancellationToken);
@@ -75,7 +73,7 @@ public record GetOrderByIdQuery(int OrderId) : IRequest<GetOrderByIdQueryResult>
             {
                 OrderNumber = result[0].ordernumber,
                 Date = result[0].date,
-                Status = result[0].status,
+                Status = OrderStatus.FromValue((int)result[0].statusid).Name,
                 Description = result[0].description,
                 Street = result[0].street,
                 City = result[0].city,

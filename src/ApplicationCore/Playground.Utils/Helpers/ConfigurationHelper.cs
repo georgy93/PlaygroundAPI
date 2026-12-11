@@ -5,7 +5,10 @@ using System.IO;
 
 public static class ConfigurationHelper
 {
-    public static IConfigurationRoot BuildConfigurationRoot(string[] args)
+    public static IConfigurationRoot BuildConfigurationRoot(string[] args) =>
+        BuildConfigurationRoot(args, Directory.GetCurrentDirectory());
+
+    public static IConfigurationRoot BuildConfigurationRoot(string[] args, string basePath)
     {
         var envArg = Array.IndexOf(args, "--environment");
         var envFromArgs = envArg >= 0 ? args[envArg + 1] : null;
@@ -13,7 +16,7 @@ public static class ConfigurationHelper
         var environment = envFromArgs ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
 
         return new ConfigurationBuilder()
-            .SetBasePath(Directory.GetCurrentDirectory())
+            .SetBasePath(basePath)
             .AddEnvironmentVariables()
             .AddCommandLine(args)
             .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)

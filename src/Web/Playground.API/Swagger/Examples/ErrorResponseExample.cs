@@ -5,7 +5,6 @@ public class ErrorResponseExample : IExamplesProvider<ErrorResponse>
     public ErrorResponse GetExamples() => new()
     {
         ErrorCode = "InternalServerError",
-        Description = "InternalServerError",
-        Exception = null
+        Description = "InternalServerError"
     };
 }

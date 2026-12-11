@@ -15,7 +15,7 @@ services:
       - "5001:443"
     restart: on-failure
     environment:
-      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=PlaygroundDB;User Id=sa; Password=1234!qwerty;MultipleActiveResultSets=true
+      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=PlaygroundDB;User Id=sa; Password=1234!qwerty;MultipleActiveResultSets=true;TrustServerCertificate=True
       - ConnectionStrings__MongoConnection=mongodb://root:rootpass@mongoDb:27017    
     depends_on:
       kafka:

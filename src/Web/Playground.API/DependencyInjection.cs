@@ -63,7 +63,6 @@ public static class DependencyInjection
         }
 
         private IServiceCollection AddPresentationConfigurations(IConfiguration config) => services
-            .Configure<ErrorHandlingSettings>(config.GetSection(nameof(ErrorHandlingSettings)))
             .Configure<ApiKeySettings>(config.GetSection(nameof(ApiKeySettings)));
     }
 }
