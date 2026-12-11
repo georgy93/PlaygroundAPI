@@ -1,6 +1,6 @@
 ﻿namespace Playground.Infrastructure.Identity.Models;
 
-public record UserLoginRequest
+public sealed record UserLoginRequest
 {
     public string Email { get; init; }
 

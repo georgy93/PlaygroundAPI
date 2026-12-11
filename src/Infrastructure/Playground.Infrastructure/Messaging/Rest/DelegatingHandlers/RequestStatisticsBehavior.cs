@@ -2,7 +2,7 @@
 
 using System.Net.Http;
 
-internal class RequestStatisticsBehavior : DelegatingHandler
+internal sealed class RequestStatisticsBehavior : DelegatingHandler
 {
     //private readonly IMetricsRoot _metrics;
 

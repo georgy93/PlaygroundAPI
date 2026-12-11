@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 using Playground.Messaging.RabbitMq.Abstract;
 using System.Text.Json;
 
-internal class IntegrationEventsService : IIntegrationEventsService
+internal sealed class IntegrationEventsService : IIntegrationEventsService
 {
     private readonly ILogger<IntegrationEventsService> _logger;
     private readonly IIntegrationEventLogService _integrationEventLogService;
@@ -44,13 +44,13 @@ internal class IntegrationEventsService : IIntegrationEventsService
 
             RecordPublished(eventType, error: null);
 
-            _logger.LogInformation("Published integration event {EventId} ({EventType}).", integrationEvent.Id, eventType.Name);
+            _logger.LogIntegrationEventPublished(integrationEvent.Id, eventType.Name);
         }
         catch (Exception ex)
         {
             RecordPublished(eventType, ex);
 
-            _logger.LogError(ex, "Publishing integration event {EventId} ({EventType}) failed. The outbox job will retry it.", integrationEvent.Id, eventType.Name);
+            _logger.LogIntegrationEventPublishFailed(ex, integrationEvent.Id, eventType.Name);
 
             await TryMarkEventAsFailedAsync(integrationEvent.Id);
         }
@@ -64,7 +64,7 @@ internal class IntegrationEventsService : IIntegrationEventsService
         GC.SuppressFinalize(this);
     }
 
-    protected virtual void Dispose(bool disposing)
+    private void Dispose(bool disposing)
     {
         if (_isDisposed)
             return;
@@ -81,7 +81,7 @@ internal class IntegrationEventsService : IIntegrationEventsService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Could not mark integration event {EventId} as failed.", eventId);
+            _logger.LogIntegrationEventMarkFailedFailed(ex, eventId);
         }
     }
 

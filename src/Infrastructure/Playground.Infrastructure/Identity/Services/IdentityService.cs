@@ -17,7 +17,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 
-internal class IdentityService : IIdentityService
+internal sealed class IdentityService : IIdentityService
 {
     private const string UserIdClaimType = "id";
     private const int MaxRevokeAllAttempts = 3;
@@ -103,7 +103,7 @@ internal class IdentityService : IIdentityService
         if (storedRefreshToken.Used)
         {
             // A rotated token coming back means someone else holds a copy of it, so end all of the user's sessions.
-            _logger.LogWarning("Reuse of a rotated refresh token of user {UserId}, revoking all of their refresh tokens", storedRefreshToken.UserId);
+            _logger.LogRefreshTokenReuse(storedRefreshToken.UserId);
             await RevokeAllRefreshTokensAsync(storedRefreshToken.UserId);
 
             return new AuthenticationFailure(IdentityErrors.RefreshedTokenIsAlreadyUsed);
@@ -173,8 +173,7 @@ internal class IdentityService : IIdentityService
         throw new InvalidOperationException($"Could not revoke the refresh tokens of user {userId}: they kept changing concurrently.");
     }
 
-    private Task BlockAsync(JsonWebToken accessToken) => _tokenBlocklist
-        .BlockAsync(accessToken.Id, new DateTimeOffset(accessToken.ValidTo, TimeSpan.Zero));
+    private Task BlockAsync(JsonWebToken accessToken) => _tokenBlocklist.BlockAsync(accessToken.Id, new DateTimeOffset(accessToken.ValidTo, TimeSpan.Zero));
 
     private async Task<JsonWebToken> ValidateAccessTokenAsync(string accessToken)
     {
@@ -182,7 +181,7 @@ internal class IdentityService : IIdentityService
         if (result.IsValid)
             return (JsonWebToken)result.SecurityToken;
 
-        _logger.LogWarning(result.Exception, "Refresh rejected because of an invalid access token");
+        _logger.LogRefreshWithInvalidAccessToken(result.Exception);
 
         return null;
     }

@@ -1,6 +1,6 @@
 ﻿namespace Playground.Infrastructure.HealthCheck;
 
-public record HealthCheckResponse
+public sealed record HealthCheckResponse
 {
     public string Status { get; init; }
 

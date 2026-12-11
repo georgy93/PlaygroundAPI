@@ -1,6 +1,6 @@
 ﻿namespace Playground.Infrastructure.Identity;
 
-internal record JwtSettings
+internal sealed record JwtSettings
 {
     public string Secret { get; init; }
 

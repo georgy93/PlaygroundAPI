@@ -3,7 +3,7 @@
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 
-public class WorksForCompanyHandler : AuthorizationHandler<WorksForCompanyRequirement>
+internal sealed class WorksForCompanyHandler : AuthorizationHandler<WorksForCompanyRequirement>
 {
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, WorksForCompanyRequirement requirement)
     {

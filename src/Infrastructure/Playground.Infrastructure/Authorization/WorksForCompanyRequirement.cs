@@ -2,7 +2,7 @@
 
 using Microsoft.AspNetCore.Authorization;
 
-public class WorksForCompanyRequirement : IAuthorizationRequirement
+internal sealed class WorksForCompanyRequirement : IAuthorizationRequirement
 {
     public WorksForCompanyRequirement(string domainName)
     {

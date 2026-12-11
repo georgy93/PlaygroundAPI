@@ -43,7 +43,7 @@ internal sealed class DistributedLockHandle : IDistributedLockHandle
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to release distributed lock {LockName}. It will be freed when its connection closes / lease expires.", Name);
+            _logger.LogLockReleaseFailed(ex, Name);
         }
         finally
         {
@@ -75,13 +75,13 @@ internal sealed class DistributedLockHandle : IDistributedLockHandle
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex, "Keep-alive of distributed lock {LockName} failed.", Name);
+                    _logger.LogLockKeepAliveFailed(ex, Name);
                     stillHeld = false;
                 }
 
                 if (!stillHeld)
                 {
-                    _logger.LogWarning("Distributed lock {LockName} was lost. Signalling the holder to stop.", Name);
+                    _logger.LogLockLost(Name);
                     await _lockLost.CancelAsync();
 
                     return;

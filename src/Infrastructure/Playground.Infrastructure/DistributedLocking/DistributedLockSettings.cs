@@ -7,7 +7,7 @@ public enum DistributedLockProvider
     Postgres
 }
 
-public sealed record DistributedLockSettings
+internal sealed record DistributedLockSettings
 {
     public const string SectionName = "DistributedLock";
 

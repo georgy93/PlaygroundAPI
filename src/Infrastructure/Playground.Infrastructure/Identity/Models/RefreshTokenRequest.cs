@@ -2,7 +2,7 @@
 
 using System.ComponentModel.DataAnnotations;
 
-public record RefreshTokenRequest
+public sealed record RefreshTokenRequest
 {
     [Required]
     public string Token { get; init; }

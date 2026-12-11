@@ -25,7 +25,7 @@ internal sealed class BlocklistJwtBearerEvents(ITokenBlocklist blocklist, ILogge
         catch (Exception ex) when (ex is RedisException or TimeoutException)
         {
             // Fails open: a Redis outage doesn't lock every user out, and a revoked token still expires within TokenLifetime.
-            logger.LogWarning(ex, "Could not check token {TokenId} against the blocklist; accepting it.", tokenId);
+            logger.LogBlocklistCheckFailed(ex, tokenId);
         }
     }
 }

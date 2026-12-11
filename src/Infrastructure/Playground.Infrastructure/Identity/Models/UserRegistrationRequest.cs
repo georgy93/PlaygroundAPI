@@ -1,6 +1,6 @@
 ﻿namespace Playground.Infrastructure.Identity.Models;
 
-public record UserRegistrationRequest
+public sealed record UserRegistrationRequest
 {
     // TODO Add Tests and fluent validations
 

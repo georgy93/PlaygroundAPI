@@ -3,7 +3,7 @@
 using System.Text;
 using System.Text.Json;
 
-public class JsonMessageDeserializer<T> : IDeserializer<T>
+public sealed class JsonMessageDeserializer<T> : IDeserializer<T>
 {
     public T Deserialize(ReadOnlySpan<byte> data, bool isNull, SerializationContext context) => isNull
         ? default

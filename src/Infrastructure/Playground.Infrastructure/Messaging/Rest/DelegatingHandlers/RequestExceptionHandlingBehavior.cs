@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 using System.Net.Http;
 using Utils.Extensions;
 
-internal class RequestExceptionHandlingBehavior : DelegatingHandler
+internal sealed class RequestExceptionHandlingBehavior : DelegatingHandler
 {
     private readonly ILogger<RequestExceptionHandlingBehavior> _logger;
 
@@ -28,7 +28,7 @@ internal class RequestExceptionHandlingBehavior : DelegatingHandler
                 RequestPayload = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken)
             };
 
-            _logger.LogError(ex, "{Exception}", logData.Beautify());
+            _logger.LogOutgoingRequestFailed(ex, logData.Beautify());
 
             // TODO: throw new ServiceNotAvailableException(request.RequestUri);
             throw new Exception("error", ex);
