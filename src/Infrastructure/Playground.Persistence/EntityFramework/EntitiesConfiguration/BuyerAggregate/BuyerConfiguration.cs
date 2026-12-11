@@ -2,7 +2,7 @@
 
 using Domain.Entities.Aggregates.BuyerAggregate;
 
-internal class BuyerConfiguration : IEntityTypeConfiguration<Buyer>
+internal sealed class BuyerConfiguration : IEntityTypeConfiguration<Buyer>
 {
     public void Configure(EntityTypeBuilder<Buyer> builder)
     {

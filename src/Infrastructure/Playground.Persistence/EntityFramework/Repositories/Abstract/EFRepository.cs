@@ -6,7 +6,7 @@ using Domain.SeedWork;
 /// Use Repository only for State changing operations. For reading data follow CQRS
 /// </summary>
 /// <typeparam name="TEntity"></typeparam>
-internal abstract class EFRepository<TKey, TEntity> : IRepository<TKey, TEntity>
+internal closed class EFRepository<TKey, TEntity> : IRepository<TKey, TEntity>
     where TKey : IEquatable<TKey>
     where TEntity : class, IAggregateRoot
 {

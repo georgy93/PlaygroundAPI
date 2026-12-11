@@ -2,7 +2,7 @@
 
 using Domain.Entities;
 
-internal class VersionedEntityConfiguration : IEntityTypeConfiguration<VersionedEntity>
+internal sealed class VersionedEntityConfiguration : IEntityTypeConfiguration<VersionedEntity>
 {
     public void Configure(EntityTypeBuilder<VersionedEntity> builder)
     {

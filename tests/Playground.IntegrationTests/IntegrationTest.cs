@@ -12,7 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 
-public abstract class IntegrationTest : IDisposable
+public closed class IntegrationTest : IDisposable
 {
     protected IntegrationTest()
     {

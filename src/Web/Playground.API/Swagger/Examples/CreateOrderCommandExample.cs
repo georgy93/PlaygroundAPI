@@ -1,6 +1,6 @@
 namespace Playground.API.Swagger.Examples;
 
-using Application.Commands;
+using Application.Features.Orders.Create;
 using Application.Common.Dtos;
 using Domain.Entities.Aggregates.BuyerAggregate;
 

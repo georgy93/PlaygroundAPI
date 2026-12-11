@@ -1,6 +1,6 @@
 ﻿namespace Playground.API.Swagger;
 
-public static class SwaggerMiddlewareBuilderExtensions
+internal static class SwaggerMiddlewareBuilderExtensions
 {
     public static IApplicationBuilder UseSwagger(this IApplicationBuilder app, IConfiguration configuration)
     {

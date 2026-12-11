@@ -2,7 +2,7 @@
 
 using Ardalis.SmartEnum;
 
-public static class EntityBuilderExtensions
+internal static class EntityBuilderExtensions
 {
     extension<TEnum>(EntityTypeBuilder<TEnum> builder) where TEnum : SmartEnum<TEnum>
     {

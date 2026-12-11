@@ -9,7 +9,7 @@ using Serilog;
 using System.Reflection;
 using Utils.Helpers;
 
-public static class Program
+internal static class Program
 {
     // Run as HTTPS https://tomssl.com/how-to-run-asp-net-core-3-1-over-https-in-docker-using-linux-containers/
     public static async Task Main(string[] args)

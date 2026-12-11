@@ -17,7 +17,7 @@ using System.Reflection;
 /// Update-Database
 /// https://docs.microsoft.com/en-us/ef/core/modeling/constructors readonly props
 /// </summary>
-public class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
+public sealed class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
 {
     public const string DEFAULT_SCHEMA = "playground";
 
@@ -28,7 +28,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
 
     private IDbContextTransaction _currentTransaction;
 
-    protected AppDbContext() { }
+    private AppDbContext() { }
 
     public AppDbContext(DbContextOptions options) : base(options) { }
 
@@ -93,7 +93,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
             catch (Exception ex)
             {
                 // Rethrowing would report a failure for a change that IS persisted, so log and carry on.
-                _logger?.LogError(ex, "Handling post-commit domain event {DomainEvent} failed. The data was already committed.", domainEvent.GetType().Name);
+                _logger?.LogPostCommitDomainEventFailed(ex, domainEvent.GetType().Name);
             }
         }
     }
@@ -157,7 +157,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
         }
         catch (Exception ex)
         {
-            _logger?.LogWarning(ex, "Rolling back transaction {TransactionId} failed.", _currentTransaction.TransactionId);
+            _logger?.LogTransactionRollbackFailed(ex, _currentTransaction.TransactionId);
         }
 
         await DisposeTransactionAsync();
@@ -184,7 +184,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
         }
         catch (Exception ex)
         {
-            _logger?.LogWarning(ex, "Disposing transaction {TransactionId} failed.", transaction.TransactionId);
+            _logger?.LogTransactionDisposeFailed(ex, transaction.TransactionId);
         }
     }
 }

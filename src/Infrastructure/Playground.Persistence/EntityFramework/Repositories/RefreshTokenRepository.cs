@@ -2,7 +2,7 @@
 
 using Domain.Entities;
 
-internal class RefreshTokenRepository : IRefreshTokenRepository
+internal sealed class RefreshTokenRepository : IRefreshTokenRepository
 {
     private readonly AppDbContext _dbContext;
 

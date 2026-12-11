@@ -2,7 +2,7 @@
 
 using Domain.Entities.Aggregates.OrderAggregate;
 
-internal class OrderConfiguration : IEntityTypeConfiguration<Order>
+internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 {
     public void Configure(EntityTypeBuilder<Order> builder)
     {
