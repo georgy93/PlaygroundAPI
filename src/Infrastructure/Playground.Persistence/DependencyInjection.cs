@@ -57,7 +57,8 @@ public static class DependencyInjection
                      .AddInterceptors(
                          sp.GetRequiredService<AuditableEntitiesInterceptor>(),
                          sp.GetRequiredService<ValidateEntitiesStateInterceptor>(),
-                         sp.GetRequiredService<IncreaseAggregatesVersionInterceptor>());
+                         sp.GetRequiredService<IncreaseAggregatesVersionInterceptor>(),
+                         sp.GetRequiredService<PostCommitDomainEventsInterceptor>());
                  }, contextLifetime: ServiceLifetime.Scoped) // Showing explicitly that the DbContext is shared across the HTTP request scope(graph of objects started in the HTTP request))
                  .AddIdentity<ApplicationUser, IdentityRole>()
                  .AddRoles<IdentityRole>()
@@ -68,6 +69,7 @@ public static class DependencyInjection
                 .AddScoped<AuditableEntitiesInterceptor>()
                 .AddScoped<ValidateEntitiesStateInterceptor>()
                 .AddScoped<IncreaseAggregatesVersionInterceptor>()
+                .AddSingleton<PostCommitDomainEventsInterceptor>()
                 .AddScoped<IOrderRepository, OrderRepository>()
                 .AddScoped<IBuyerRepository, BuyerRepository>();
         }

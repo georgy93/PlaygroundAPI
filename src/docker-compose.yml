@@ -67,7 +67,7 @@ services:
     container_name: redis
     image: redis:alpine
     ports:
-      - "6379:6379"
+      - "6380:6379" # host 6380 so it doesn't clash with other local Redis instances; containers still use redis:6379
     volumes:
       - redisdata:/data
     restart: on-failure

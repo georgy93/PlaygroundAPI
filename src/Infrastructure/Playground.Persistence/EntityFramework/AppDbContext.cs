@@ -8,6 +8,7 @@ using Domain.SeedWork;
 using Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using System.Data;
 using System.Reflection;
 
@@ -21,6 +22,10 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
     public const string DEFAULT_SCHEMA = "playground";
 
     private readonly IMediator _mediator;
+    private readonly ILogger<AppDbContext> _logger;
+
+    // Post-commit domain events taken from the entities on save, waiting for the data to be committed.
+    private readonly List<INotification> _pendingPostCommitEvents = [];
 
     private IDbContextTransaction _currentTransaction;
 
@@ -28,10 +33,11 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
 
     public AppDbContext(DbContextOptions options) : base(options) { }
 
-    public AppDbContext(DbContextOptions options, IMediator mediator)
+    public AppDbContext(DbContextOptions options, IMediator mediator, ILogger<AppDbContext> logger)
         : base(options)
     {
         _mediator = mediator;
+        _logger = logger;
     }
 
     public DbSet<RefreshToken> RefreshTokens { get; init; }
@@ -46,20 +52,60 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
 
     public async Task<bool> SaveEntitiesAsync(CancellationToken cancellationToken)
     {
-        // Dispatch Domain Events collection.
-        // Choices:
-        // A) Right BEFORE committing data (EF SaveChanges) into the DB will make a single transaction including
-        // side effects from the domain event handlers which are using the same DbContext with "InstancePerLifetimeScope" or "scoped" lifetime
-        // B) Right AFTER committing data (EF SaveChanges) into the DB will make multiple transactions.
-        // You will need to handle eventual consistency and compensatory actions in case of failures in any of the Handlers.
-        await this.DispatchDomainEventsAsync(_mediator);
+        // Domain events are dispatched in two phases:
+        // A) In-transaction events: right BEFORE SaveChanges. The changes made by their handlers through this scoped
+        //    DbContext are committed in the same transaction as the aggregate (all or nothing).
+        await this.DispatchInTransactionDomainEventsAsync(_mediator, cancellationToken);
 
-        // After executing this line all the changes (from the Command Handler and Domain Event Handlers)
-        // performed through the DbContext will be committed
-        var result = await SaveChangesAsync(cancellationToken);
+        // B) Post-commit events (IPostCommitDomainEvent): right AFTER the commit, for side effects outside the DB
+        //    (e.g. cache eviction). Taken from the entities now, so they are dispatched once; discarded if the save fails.
+        _pendingPostCommitEvents.AddRange(this.TakePostCommitDomainEvents());
+
+        int result;
+        try
+        {
+            // After executing this line all the changes (from the Command Handler and in-transaction Domain Event Handlers)
+            // performed through the DbContext will be saved
+            result = await SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            DiscardPostCommitDomainEvents();
+            throw;
+        }
+
+        // Without an explicit transaction, SaveChanges has already committed. Inside one, the events wait for
+        // its commit (or are discarded on rollback): see PostCommitDomainEventsInterceptor.
+        if (Database.CurrentTransaction is null)
+            await DispatchPostCommitDomainEventsAsync();
 
         return result > 0;
     }
+
+    internal async Task DispatchPostCommitDomainEventsAsync()
+    {
+        if (_pendingPostCommitEvents.Count == 0)
+            return;
+
+        var domainEvents = _pendingPostCommitEvents.ToList();
+        _pendingPostCommitEvents.Clear();
+
+        foreach (var domainEvent in domainEvents)
+        {
+            try
+            {
+                // The data is already committed: run the side effects even if the request has been aborted meanwhile.
+                await _mediator.Publish(domainEvent, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                // Rethrowing would report a failure for a change that IS persisted, so log and carry on.
+                _logger?.LogError(ex, "Handling post-commit domain event {DomainEvent} failed. The data was already committed.", domainEvent.GetType().Name);
+            }
+        }
+    }
+
+    internal void DiscardPostCommitDomainEvents() => _pendingPostCommitEvents.Clear();
 
     // Call this only when we are saving outbox messages or persisting operations that have not produced domain events
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
@@ -76,7 +122,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
 
     public async Task<IDbContextTransaction> BeginTransactionAsync()
     {
-        if (!HasActiveTransaction)
+        if (HasActiveTransaction)
             return null;
 
         _currentTransaction = await Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
