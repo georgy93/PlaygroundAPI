@@ -7,38 +7,47 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using JsonWebToken = Microsoft.IdentityModel.JsonWebTokens.JsonWebToken;
+using JsonWebTokenHandler = Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler;
 using Microsoft.IdentityModel.Tokens;
 using Models;
 using System;
+using System.Buffers.Text;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 
 internal class IdentityService : IIdentityService
 {
+    private static readonly JsonWebTokenHandler AccessTokenHandler = new();
+
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<IdentityService> _logger;
-    // private readonly IAuthenticationGateway _authenticationGateWay;
     private readonly IOptionsMonitor<JwtSettings> _jwtSettings;
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly TokenValidationParameters _tokenValidationParameters;
+    private readonly TokenValidationParameters _refreshTokenValidationParameters;
     private readonly ITokenBlocklist _tokenBlocklist;
+    private readonly IRefreshTokenRepository _refreshTokens;
 
     public IdentityService(ILogger<IdentityService> logger,
-                           // IAuthenticationGateway authenticationGateWay,
                            IOptionsMonitor<JwtSettings> jwtSettings,
                            UserManager<ApplicationUser> userManager,
                            TokenValidationParameters tokenValidationParameters,
                            TimeProvider timeProvider,
-                           ITokenBlocklist tokenBlocklist)
+                           ITokenBlocklist tokenBlocklist,
+                           IRefreshTokenRepository refreshTokens)
     {
         _logger = logger;
-        //_authenticationGateWay = authenticationGateWay;
         _jwtSettings = jwtSettings;
         _userManager = userManager;
-        _tokenValidationParameters = tokenValidationParameters;
         _timeProvider = timeProvider;
         _tokenBlocklist = tokenBlocklist;
+        _refreshTokens = refreshTokens;
+
+        // The access token is usually expired by the time the client refreshes it.
+        _refreshTokenValidationParameters = tokenValidationParameters.Clone();
+        _refreshTokenValidationParameters.ValidateLifetime = false;
+        _refreshTokenValidationParameters.ValidAlgorithms = [SecurityAlgorithms.HmacSha256];
     }
 
     public async Task<AuthenticationResult> RegisterAsync(UserRegistrationRequest request)
@@ -74,80 +83,90 @@ internal class IdentityService : IIdentityService
 
     public async Task<AuthenticationResult> RefreshTokenAsync(RefreshTokenRequest request)
     {
-        var validatedToken = GetPrincipalFromToken(request.Token);
-        if (validatedToken is null)
+        var accessToken = await ValidateAccessTokenAsync(request.Token);
+        if (accessToken is null)
             return AuthenticationResult.Fail(IdentityErrors.InvalidToken);
 
-        var expirationValue = validatedToken.Claims.Single(x => x.Type == JwtRegisteredClaimNames.Exp).Value;
-        var expiryDateUnix = long.Parse(expirationValue);
-        var expiryDateTimeUtc = DateTime.UnixEpoch.AddSeconds(expiryDateUnix);
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
-
-        if (expiryDateTimeUtc > now)
-            return AuthenticationResult.Fail(IdentityErrors.TokenHasntExpiredYet);
-
-        // TODO Uncomment when ready
-        RefreshToken storedRefreshToken = null; //await _authenticationGateWay.GetRefreshToken(request.RefreshToken);
+        var storedRefreshToken = await _refreshTokens.FindByTokenHashAsync(Hash(request.RefreshToken));
         if (storedRefreshToken is null)
             return AuthenticationResult.Fail(IdentityErrors.TokenDoesNotExist);
 
-        if (now > storedRefreshToken.ExpiryDate)
-            return AuthenticationResult.Fail(IdentityErrors.TokenHasExpired);
+        if (storedRefreshToken.JwtId != accessToken.Id)
+            return AuthenticationResult.Fail(IdentityErrors.RefreshTokenDoesNotMatchJWT);
 
         if (storedRefreshToken.Invalidated)
             return AuthenticationResult.Fail(IdentityErrors.RefreshTokenIsInvalidated);
 
         if (storedRefreshToken.Used)
+        {
+            // A rotated token coming back means someone else holds a copy of it, so end all of the user's sessions.
+            _logger.LogWarning("Reuse of a rotated refresh token of user {UserId}, revoking all of their refresh tokens", storedRefreshToken.UserId);
+            await RevokeAllRefreshTokensAsync(storedRefreshToken.UserId);
+
             return AuthenticationResult.Fail(IdentityErrors.RefreshedTokenIsAlreadyUsed);
+        }
 
-        var jti = validatedToken.Claims.Single(x => x.Type == JwtRegisteredClaimNames.Jti).Value;
+        if (storedRefreshToken.IsExpired(_timeProvider.GetUtcNow().UtcDateTime))
+            return AuthenticationResult.Fail(IdentityErrors.TokenHasExpired);
 
-        if (storedRefreshToken.JwtId != jti)
-            return AuthenticationResult.Fail(IdentityErrors.RefreshTokenDoesNotMatchJWT);
+        var user = await _userManager.FindByIdAsync(storedRefreshToken.UserId);
+        if (user is null)
+            return AuthenticationResult.Fail(IdentityErrors.UserDoesNotExist);
 
-        storedRefreshToken.SetInUse();
+        // Blocked before the refresh token is spent: if Redis is down the client can still retry the refresh.
+        await BlockAsync(accessToken);
 
-        //await _authenticationGateWay.UpdateRefreshToken(storedRefreshToken);
-
-        var userId = validatedToken.Claims.Single(x => x.Type == "id").Value;
-
-        var user = await _userManager.FindByIdAsync(userId);
+        storedRefreshToken.Use();
+        if (!await _refreshTokens.SaveChangesAsync())
+            return AuthenticationResult.Fail(IdentityErrors.RefreshedTokenIsAlreadyUsed);
 
         return await GenerateAuthenticationResultForUserAsync(user);
     }
 
-    public Task LogoutAsync(string accessToken)
+    public async Task LogoutAsync(string accessToken)
     {
         var token = new JsonWebToken(accessToken);
 
-        return _tokenBlocklist.BlockAsync(token.Id, new DateTimeOffset(token.ValidTo, TimeSpan.Zero));
-    }
-
-    private ClaimsPrincipal GetPrincipalFromToken(string token)
-    {
-        try
+        var refreshToken = await _refreshTokens.FindByJwtIdAsync(token.Id);
+        if (refreshToken is { Used: false, Invalidated: false })
         {
-            return GetPrincipal(token);
+            refreshToken.Invalidate();
+            await _refreshTokens.SaveChangesAsync();
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Exception during Token Validation");
 
-            return null;
-        }
+        await BlockAsync(token);
     }
 
-    private ClaimsPrincipal GetPrincipal(string token)
+    private async Task RevokeAllRefreshTokensAsync(string userId)
     {
-        var tokenHandler = new JwtSecurityTokenHandler();
-        var principal = tokenHandler.ValidateToken(token, _tokenValidationParameters, out var validatedToken);
+        var tokenLifetime = _jwtSettings.CurrentValue.TokenLifetime;
+        var activeRefreshTokens = await _refreshTokens.GetActiveByUserIdAsync(userId, _timeProvider.GetUtcNow().UtcDateTime);
 
-        return IsJwtWithValidSecurityAlgorithm(validatedToken) ? principal : null;
+        foreach (var refreshToken in activeRefreshTokens)
+        {
+            refreshToken.Invalidate();
+
+            // Its access token was issued together with it.
+            var accessTokenExpiresAt = new DateTimeOffset(refreshToken.CreationDate.Add(tokenLifetime), TimeSpan.Zero);
+            await _tokenBlocklist.BlockAsync(refreshToken.JwtId, accessTokenExpiresAt);
+        }
+
+        await _refreshTokens.SaveChangesAsync();
     }
 
-    private static bool IsJwtWithValidSecurityAlgorithm(SecurityToken validatedToken) => validatedToken
-        is JwtSecurityToken jwtSecurityToken
-        && jwtSecurityToken.Header.Alg.Equals(SecurityAlgorithms.HmacSha256, StringComparison.InvariantCultureIgnoreCase);
+    private Task BlockAsync(JsonWebToken accessToken) => _tokenBlocklist
+        .BlockAsync(accessToken.Id, new DateTimeOffset(accessToken.ValidTo, TimeSpan.Zero));
+
+    private async Task<JsonWebToken> ValidateAccessTokenAsync(string accessToken)
+    {
+        var result = await AccessTokenHandler.ValidateTokenAsync(accessToken, _refreshTokenValidationParameters);
+        if (result.IsValid)
+            return (JsonWebToken)result.SecurityToken;
+
+        _logger.LogWarning(result.Exception, "Refresh rejected because of an invalid access token");
+
+        return null;
+    }
 
     private async Task<AuthenticationResult> GenerateAuthenticationResultForUserAsync(ApplicationUser user)
     {
@@ -179,13 +198,13 @@ internal class IdentityService : IIdentityService
         var tokenHandler = new JwtSecurityTokenHandler();
         var token = tokenHandler.CreateToken(tokenDescriptor);
 
-        // TODO use token.ValidFrom and ValitTo
-        var refreshToken = RefreshToken.New(token.Id, user.Id, now, now.AddHours(2));
+        var refreshToken = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(64));
+        _refreshTokens.Add(RefreshToken.New(Hash(refreshToken), token.Id, user.Id, now, now.Add(jwtSettings.RefreshTokenLifetime)));
+        await _refreshTokens.SaveChangesAsync();
 
-        // await _authenticationGateWay.AddRefreshToken(refreshToken);
-
-        var tokenString = tokenHandler.WriteToken(token);
-
-        return AuthenticationResult.Success(tokenString, refreshToken.Token);
+        return AuthenticationResult.Success(tokenHandler.WriteToken(token), refreshToken);
     }
+
+    // Only the hash is stored, so the table alone is not enough to refresh a session.
+    private static string Hash(string refreshToken) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken)));
 }

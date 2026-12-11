@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211122159_InitialCreate";
+    public override string LastMigrationId => "20261211143512_RefreshTokens";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -368,9 +368,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Playground.Domain.Entities.RefreshToken", b =>
             {
-                b.Property<string>("Token")
+                var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("nvarchar(450)");
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
                 b.Property<DateTime>("CreationDate")
                     .HasColumnType("datetime2");
@@ -378,22 +380,40 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("ExpiryDate")
                     .HasColumnType("datetime2");
 
-                b.Property<int>("Id")
-                    .HasColumnType("int");
-
                 b.Property<bool>("Invalidated")
+                    .IsConcurrencyToken()
                     .HasColumnType("bit");
 
                 b.Property<string>("JwtId")
-                    .HasColumnType("nvarchar(max)");
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .IsUnicode(false)
+                    .HasColumnType("char(64)")
+                    .IsFixedLength();
 
                 b.Property<bool>("Used")
+                    .IsConcurrencyToken()
                     .HasColumnType("bit");
 
                 b.Property<string>("UserId")
-                    .HasColumnType("nvarchar(max)");
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
 
-                b.HasKey("Token");
+                b.HasKey("Id");
+
+                b.HasIndex("JwtId")
+                    .IsUnique();
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("UserId");
 
                 b.ToTable("RefreshTokens");
             });

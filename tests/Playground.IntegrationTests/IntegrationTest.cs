@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using System;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
@@ -43,26 +42,27 @@ public abstract class IntegrationTest : IDisposable
         }
     }
 
-    protected async Task<string> AuthenticateAsync(CancellationToken cancellationToken)
+    protected async Task<AuthSuccessResponse> AuthenticateAsync(CancellationToken cancellationToken)
     {
-        var jwt = await GetJwtAsync(cancellationToken);
+        var tokens = await RegisterAsync(cancellationToken);
 
-        TestClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, jwt);
+        UseAccessToken(tokens.Token);
 
-        return jwt;
+        return tokens;
     }
 
-    private async Task<string> GetJwtAsync(CancellationToken cancellationToken)
+    protected void UseAccessToken(string accessToken) => TestClient.DefaultRequestHeaders.Authorization =
+        new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, accessToken);
+
+    private async Task<AuthSuccessResponse> RegisterAsync(CancellationToken cancellationToken)
     {
         var response = await TestClient.PostAsJsonAsync(ApiRoutes.Identity.Register, new UserRegistrationRequest
         {
             Email = $"test{Guid.NewGuid():N}@integration.com",
             Password = "somePassword1234!"
-        });
+        }, cancellationToken);
 
-        var authenticationResult = await response.Content.ReadAsAsync<AuthSuccessResponse>(cancellationToken);
-
-        return authenticationResult.Token;
+        return await response.Content.ReadAsAsync<AuthSuccessResponse>(cancellationToken);
     }
 
     ~IntegrationTest()

@@ -3,6 +3,7 @@
 using Application.Common;
 using Application.Common.Integration;
 using Application.Services;
+using Domain.Entities;
 using Domain.Entities.Aggregates.BuyerAggregate;
 using Domain.Entities.Aggregates.OrderAggregate;
 using EntityFramework;
@@ -77,7 +78,8 @@ public static class DependencyInjection
                 .AddScoped<IncreaseAggregatesVersionInterceptor>()
                 .AddSingleton<PostCommitDomainEventsInterceptor>()
                 .AddScoped<IOrderRepository, OrderRepository>()
-                .AddScoped<IBuyerRepository, BuyerRepository>();
+                .AddScoped<IBuyerRepository, BuyerRepository>()
+                .AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         }
 
         // https://www.youtube.com/watch?v=bdgtYbGYsK0

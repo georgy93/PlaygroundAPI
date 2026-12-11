@@ -1,6 +1,8 @@
 namespace Playground.IntegrationTests;
 
 using API;
+using Infrastructure.Identity;
+using Infrastructure.Identity.Models;
 using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
@@ -44,5 +46,85 @@ public sealed class AuthenticationTests : IntegrationTest
         // Assert
         Assert.Equal(HttpStatusCode.NoContent, logoutResponse.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, responseWithRevokedToken.StatusCode);
+    }
+
+    [Fact]
+    public async Task Refresh_Issues_New_Tokens_And_Revokes_The_Old_Access_Token()
+    {
+        // Arrange
+        var tokens = await AuthenticateAsync(TestCancellationToken);
+
+        // Act
+        var refreshResponse = await RefreshAsync(tokens);
+        var refreshedTokens = await refreshResponse.Content.ReadAsAsync<AuthSuccessResponse>(TestCancellationToken);
+        var responseWithOldAccessToken = await TestClient.PostAsync(ApiRoutes.Identity.Logout, null, TestCancellationToken);
+        UseAccessToken(refreshedTokens.Token);
+        var responseWithNewAccessToken = await TestClient.PostAsync(ApiRoutes.Identity.Logout, null, TestCancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, refreshResponse.StatusCode);
+        Assert.NotEqual(tokens.Token, refreshedTokens.Token);
+        Assert.NotEqual(tokens.RefreshToken, refreshedTokens.RefreshToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, responseWithOldAccessToken.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, responseWithNewAccessToken.StatusCode);
+    }
+
+    [Fact]
+    public async Task Reusing_A_Rotated_Refresh_Token_Revokes_The_Users_Tokens()
+    {
+        // Arrange
+        var tokens = await AuthenticateAsync(TestCancellationToken);
+        var refreshedTokens = await (await RefreshAsync(tokens)).Content.ReadAsAsync<AuthSuccessResponse>(TestCancellationToken);
+
+        // Act
+        var reuseResponse = await RefreshAsync(tokens);
+        var refreshAfterReuseResponse = await RefreshAsync(refreshedTokens);
+        UseAccessToken(refreshedTokens.Token);
+        var responseWithRefreshedAccessToken = await TestClient.PostAsync(ApiRoutes.Identity.Logout, null, TestCancellationToken);
+
+        // Assert
+        await AssertRefreshFailedAsync(reuseResponse, IdentityErrors.RefreshedTokenIsAlreadyUsed);
+        await AssertRefreshFailedAsync(refreshAfterReuseResponse, IdentityErrors.RefreshTokenIsInvalidated);
+        Assert.Equal(HttpStatusCode.Unauthorized, responseWithRefreshedAccessToken.StatusCode);
+    }
+
+    [Fact]
+    public async Task Logout_Revokes_The_Refresh_Token()
+    {
+        // Arrange
+        var tokens = await AuthenticateAsync(TestCancellationToken);
+
+        // Act
+        await TestClient.PostAsync(ApiRoutes.Identity.Logout, null, TestCancellationToken);
+        var refreshResponse = await RefreshAsync(tokens);
+
+        // Assert
+        await AssertRefreshFailedAsync(refreshResponse, IdentityErrors.RefreshTokenIsInvalidated);
+    }
+
+    [Fact]
+    public async Task Refresh_With_Unknown_Refresh_Token_Fails()
+    {
+        // Arrange
+        var tokens = await AuthenticateAsync(TestCancellationToken);
+
+        // Act
+        var refreshResponse = await RefreshAsync(tokens with { RefreshToken = "unknown" });
+
+        // Assert
+        await AssertRefreshFailedAsync(refreshResponse, IdentityErrors.TokenDoesNotExist);
+    }
+
+    private Task<HttpResponseMessage> RefreshAsync(AuthSuccessResponse tokens) => TestClient.PostAsJsonAsync(
+        ApiRoutes.Identity.Refresh,
+        new RefreshTokenRequest { Token = tokens.Token, RefreshToken = tokens.RefreshToken },
+        TestCancellationToken);
+
+    private async Task AssertRefreshFailedAsync(HttpResponseMessage response, string expectedError)
+    {
+        var failure = await response.Content.ReadAsAsync<AuthFailedResponse>(TestCancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains(expectedError, failure.Errors);
     }
 }

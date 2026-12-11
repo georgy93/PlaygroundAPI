@@ -10,5 +10,7 @@ internal record JwtSettings
 
     public TimeSpan TokenLifetime { get; init; }
 
+    public TimeSpan RefreshTokenLifetime { get; init; } = TimeSpan.FromDays(7);
+
     public TimeSpan ClockSkew { get; init; } = TimeSpan.FromSeconds(30);
 }

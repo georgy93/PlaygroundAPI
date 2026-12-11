@@ -1,35 +1,34 @@
 ﻿namespace Playground.Domain.Entities;
 
-using System.ComponentModel.DataAnnotations.Schema;
-
 public class RefreshToken : Entity<int>
 {
-    internal RefreshToken() { }
+    private RefreshToken() { }
 
-    public override int Id { get; protected set; }
+    public string TokenHash { get; private init; }
 
-    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-    public string Token { get; private set; }
+    public string JwtId { get; private init; }
 
-    public string JwtId { get; init; }
+    public string UserId { get; private init; } // NO Direct reference to User!
 
-    //[Column(TypeName = "datetime2")]
-    public DateTime CreationDate { get; init; }
+    public DateTime CreationDate { get; private init; }
 
-    public DateTime ExpiryDate { get; init; }
+    public DateTime ExpiryDate { get; private init; }
 
     public bool Used { get; private set; }
 
     public bool Invalidated { get; private set; }
 
-    public string UserId { get; init; } // NO Direct reference to User!
+    public bool IsExpired(DateTime now) => now >= ExpiryDate;
 
-    public void SetInUse() => Used = true;
+    public void Use() => Used = true;
 
-    public static RefreshToken New(string tokenId, string userId, DateTime creationDate, DateTime expiryDate) => new()
+    public void Invalidate() => Invalidated = true;
+
+    public static RefreshToken New(string tokenHash, string jwtId, string userId, DateTime creationDate, DateTime expiryDate) => new()
     {
-        JwtId = tokenId,
-        UserId = userId,
+        TokenHash = Guard.Against.NullOrWhiteSpace(tokenHash),
+        JwtId = Guard.Against.NullOrWhiteSpace(jwtId),
+        UserId = Guard.Against.NullOrWhiteSpace(userId),
         CreationDate = creationDate,
         ExpiryDate = expiryDate
     };
