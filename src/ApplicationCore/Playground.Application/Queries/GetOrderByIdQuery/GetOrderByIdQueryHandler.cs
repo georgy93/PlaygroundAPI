@@ -26,11 +26,9 @@ public record GetOrderByIdQuery(int OrderId) : IRequest<GetOrderByIdQueryResult>
             _cache = cache;
         }
 
-        public async Task<GetOrderByIdQueryResult> Handle(GetOrderByIdQuery request, CancellationToken cancellationToken) =>
-            await _cache.GetOrCreateAsync(
+        public async Task<GetOrderByIdQueryResult> Handle(GetOrderByIdQuery request, CancellationToken cancellationToken) => await _cache.GetOrCreateAsync(
                 OrderCacheKeys.ById(request.OrderId),
-                (Handler: this, request.OrderId),
-                static (state, ct) => new ValueTask<GetOrderByIdQueryResult>(state.Handler.LoadOrderAsync(state.OrderId, ct)),
+                async ct => await LoadOrderAsync(request.OrderId, ct),
                 CacheOptions,
                 tags: [OrderCacheKeys.Tag],
                 cancellationToken: cancellationToken);
