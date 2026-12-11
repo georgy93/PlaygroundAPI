@@ -13,6 +13,8 @@ public interface IRefreshTokenRepository
 
     Task<IReadOnlyCollection<RefreshToken>> GetActiveByUserIdAsync(string userId, DateTime now, CancellationToken cancellationToken = default);
 
+    Task<int> DeleteExpiredAsync(DateTime now, int batchSize, CancellationToken cancellationToken = default);
+
     /// <returns>false when another request used or invalidated one of the changed tokens first.</returns>
     Task<bool> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

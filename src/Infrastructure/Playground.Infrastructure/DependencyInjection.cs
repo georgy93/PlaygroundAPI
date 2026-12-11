@@ -166,7 +166,8 @@ public static class DependencyInjection
             .AddHostedService<KafkaConsumerBackgroundService>()
             .AddHostedService<KafkaProducerBackgroundService>()
             .AddHostedService<IntegrationEventsPublisherBackgroundService>()
-            .AddHostedService<IntegrationEventsConsumerBackgroundService>();
+            .AddHostedService<IntegrationEventsConsumerBackgroundService>()
+            .AddHostedService<RefreshTokenCleanupBackgroundService>();
 
         private IServiceCollection AddEmail(IConfiguration configuration)
         {

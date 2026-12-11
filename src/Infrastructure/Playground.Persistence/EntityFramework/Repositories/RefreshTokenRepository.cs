@@ -20,6 +20,11 @@ internal class RefreshTokenRepository : IRefreshTokenRepository
         .Where(x => x.UserId == userId && !x.Used && !x.Invalidated && x.ExpiryDate > now)
         .ToListAsync(cancellationToken);
 
+    public Task<int> DeleteExpiredAsync(DateTime now, int batchSize, CancellationToken cancellationToken = default) => _dbContext.RefreshTokens
+        .Where(x => x.ExpiryDate <= now)
+        .Take(batchSize)
+        .ExecuteDeleteAsync(cancellationToken);
+
     public async Task<bool> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         try
@@ -28,8 +33,12 @@ internal class RefreshTokenRepository : IRefreshTokenRepository
 
             return true;
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateConcurrencyException ex)
         {
+            // Otherwise querying them again would return the stale tracked instances instead of the current rows.
+            foreach (var entry in ex.Entries)
+                entry.State = EntityState.Detached;
+
             return false;
         }
     }

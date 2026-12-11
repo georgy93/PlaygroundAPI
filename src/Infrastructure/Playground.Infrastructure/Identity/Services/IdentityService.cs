@@ -19,6 +19,9 @@ using System.Text;
 
 internal class IdentityService : IIdentityService
 {
+    private const string UserIdClaimType = "id";
+    private const int MaxRevokeAllAttempts = 3;
+
     private static readonly JsonWebTokenHandler AccessTokenHandler = new();
 
     private readonly TimeProvider _timeProvider;
@@ -137,21 +140,37 @@ internal class IdentityService : IIdentityService
         await BlockAsync(token);
     }
 
+    public async Task LogoutAllAsync(string accessToken)
+    {
+        var token = new JsonWebToken(accessToken);
+
+        await RevokeAllRefreshTokensAsync(token.GetPayloadValue<string>(UserIdClaimType));
+        await BlockAsync(token);
+    }
+
     private async Task RevokeAllRefreshTokensAsync(string userId)
     {
         var tokenLifetime = _jwtSettings.CurrentValue.TokenLifetime;
-        var activeRefreshTokens = await _refreshTokens.GetActiveByUserIdAsync(userId, _timeProvider.GetUtcNow().UtcDateTime);
 
-        foreach (var refreshToken in activeRefreshTokens)
+        // A refresh committed in the meantime makes the save fail: read again to also revoke the token it issued.
+        for (var attempt = 1; attempt <= MaxRevokeAllAttempts; attempt++)
         {
-            refreshToken.Invalidate();
+            var activeRefreshTokens = await _refreshTokens.GetActiveByUserIdAsync(userId, _timeProvider.GetUtcNow().UtcDateTime);
 
-            // Its access token was issued together with it.
-            var accessTokenExpiresAt = new DateTimeOffset(refreshToken.CreationDate.Add(tokenLifetime), TimeSpan.Zero);
-            await _tokenBlocklist.BlockAsync(refreshToken.JwtId, accessTokenExpiresAt);
+            foreach (var refreshToken in activeRefreshTokens)
+            {
+                refreshToken.Invalidate();
+
+                // Its access token was issued together with it.
+                var accessTokenExpiresAt = new DateTimeOffset(refreshToken.CreationDate.Add(tokenLifetime), TimeSpan.Zero);
+                await _tokenBlocklist.BlockAsync(refreshToken.JwtId, accessTokenExpiresAt);
+            }
+
+            if (await _refreshTokens.SaveChangesAsync())
+                return;
         }
 
-        await _refreshTokens.SaveChangesAsync();
+        throw new InvalidOperationException($"Could not revoke the refresh tokens of user {userId}: they kept changing concurrently.");
     }
 
     private Task BlockAsync(JsonWebToken accessToken) => _tokenBlocklist
@@ -175,7 +194,7 @@ internal class IdentityService : IIdentityService
             new (JwtRegisteredClaimNames.Sub, user.Email),
             new (JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new (JwtRegisteredClaimNames.Email, user.Email),
-            new ("id", user.Id),
+            new (UserIdClaimType, user.Id),
         };
 
         var userClaims = await _userManager.GetClaimsAsync(user);

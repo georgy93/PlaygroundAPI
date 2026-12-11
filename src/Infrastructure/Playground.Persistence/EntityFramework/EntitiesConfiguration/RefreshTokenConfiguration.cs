@@ -28,6 +28,8 @@ internal class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken
 
         builder.HasIndex(x => x.UserId);
 
+        builder.HasIndex(x => x.ExpiryDate);
+
         // Rotation and revocation update these only if nobody else changed them since the token was read.
         builder.Property(x => x.Used).IsConcurrencyToken();
         builder.Property(x => x.Invalidated).IsConcurrencyToken();

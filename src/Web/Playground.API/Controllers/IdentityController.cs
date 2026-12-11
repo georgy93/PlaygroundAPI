@@ -88,4 +88,21 @@ public class IdentityController : BaseController
 
         return NoContent();
     }
+
+    /// <summary>
+    /// Logs the user out everywhere: revokes all of their refresh tokens and the access tokens issued with them
+    /// </summary>
+    /// <response code="204">All of the user's sessions are revoked</response>
+    /// <response code="401">The token is missing, invalid, expired or already revoked</response>
+    [HttpPost(ApiRoutes.Identity.LogoutAll)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> LogoutAllAsync()
+    {
+        var accessToken = await HttpContext.GetTokenAsync("access_token");
+
+        await _identityService.LogoutAllAsync(accessToken);
+
+        return NoContent();
+    }
 }

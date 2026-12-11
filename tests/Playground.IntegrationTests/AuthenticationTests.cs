@@ -3,6 +3,7 @@ namespace Playground.IntegrationTests;
 using API;
 using Infrastructure.Identity;
 using Infrastructure.Identity.Models;
+using System;
 using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
@@ -103,6 +104,37 @@ public sealed class AuthenticationTests : IntegrationTest
     }
 
     [Fact]
+    public async Task Logout_All_Revokes_Every_Session_Of_The_User()
+    {
+        // Arrange
+        var credentials = new UserRegistrationRequest { Email = $"test{Guid.NewGuid():N}@integration.com", Password = "somePassword1234!" };
+        var firstSession = await ReadTokensAsync(await TestClient.PostAsJsonAsync(ApiRoutes.Identity.Register, credentials, TestCancellationToken));
+        var secondSession = await ReadTokensAsync(await TestClient.PostAsJsonAsync(
+            ApiRoutes.Identity.Login,
+            new UserLoginRequest { Email = credentials.Email, Password = credentials.Password },
+            TestCancellationToken));
+        var otherUsersSession = await AuthenticateAsync(TestCancellationToken);
+
+        // Act
+        UseAccessToken(firstSession.Token);
+        var logoutAllResponse = await TestClient.PostAsync(ApiRoutes.Identity.LogoutAll, null, TestCancellationToken);
+        var responseWithFirstAccessToken = await TestClient.PostAsync(ApiRoutes.Identity.Logout, null, TestCancellationToken);
+        UseAccessToken(secondSession.Token);
+        var responseWithSecondAccessToken = await TestClient.PostAsync(ApiRoutes.Identity.Logout, null, TestCancellationToken);
+        var refreshFirstSessionResponse = await RefreshAsync(firstSession);
+        var refreshSecondSessionResponse = await RefreshAsync(secondSession);
+        var refreshOtherUsersSessionResponse = await RefreshAsync(otherUsersSession);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NoContent, logoutAllResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, responseWithFirstAccessToken.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, responseWithSecondAccessToken.StatusCode);
+        await AssertRefreshFailedAsync(refreshFirstSessionResponse, IdentityErrors.RefreshTokenIsInvalidated);
+        await AssertRefreshFailedAsync(refreshSecondSessionResponse, IdentityErrors.RefreshTokenIsInvalidated);
+        Assert.Equal(HttpStatusCode.OK, refreshOtherUsersSessionResponse.StatusCode);
+    }
+
+    [Fact]
     public async Task Refresh_With_Unknown_Refresh_Token_Fails()
     {
         // Arrange
@@ -119,6 +151,9 @@ public sealed class AuthenticationTests : IntegrationTest
         ApiRoutes.Identity.Refresh,
         new RefreshTokenRequest { Token = tokens.Token, RefreshToken = tokens.RefreshToken },
         TestCancellationToken);
+
+    private Task<AuthSuccessResponse> ReadTokensAsync(HttpResponseMessage response) => response.Content
+        .ReadAsAsync<AuthSuccessResponse>(TestCancellationToken);
 
     private async Task AssertRefreshFailedAsync(HttpResponseMessage response, string expectedError)
     {
