@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211070735_InitialCreate";
+    public override string LastMigrationId => "20261211121611_AddOrderBuyerEmail";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -300,6 +300,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int");
 
                 SqlServerPropertyBuilderExtensions.UseHiLo(id, "orderseq", "playground");
+
+                b.Property<string>("BuyerEmail")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)");
 
                 b.Property<long>("BuyerId")
                     .HasColumnType("bigint");

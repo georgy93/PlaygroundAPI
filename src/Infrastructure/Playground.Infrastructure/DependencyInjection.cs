@@ -5,6 +5,7 @@ using Application.Interfaces;
 using Application.Interfaces.Gateways;
 using Authorization;
 using DistributedLocking;
+using Email;
 using Identity;
 using Identity.Services;
 using Messaging.Integration;
@@ -25,6 +26,8 @@ using Refit;
 using Services;
 using Services.Background;
 using StackExchange.Redis;
+using System.Net;
+using System.Net.Mail;
 using System.Text;
 using ZiggyCreatures.Caching.Fusion;
 using ZiggyCreatures.Caching.Fusion.Backplane.StackExchangeRedis;
@@ -40,6 +43,7 @@ public static class DependencyInjection
             .AddCustomAuthentication(configuration)
             .AddCustomAuthorization()
             .AddServices()
+            .AddEmail(configuration)
             .AddBackgroundServices()
             .AddGateways()
             .AddKafkaMessaging()
@@ -155,7 +159,23 @@ public static class DependencyInjection
         private IServiceCollection AddBackgroundServices() => services
             .AddHostedService<KafkaConsumerBackgroundService>()
             .AddHostedService<KafkaProducerBackgroundService>()
-            .AddHostedService<IntegrationEventsPublisherBackgroundService>();
+            .AddHostedService<IntegrationEventsPublisherBackgroundService>()
+            .AddHostedService<IntegrationEventsConsumerBackgroundService>();
+
+        private IServiceCollection AddEmail(IConfiguration configuration)
+        {
+            var settings = configuration.GetSection(nameof(EmailSettings)).Get<EmailSettings>() ?? new EmailSettings();
+
+            services
+                .AddFluentEmail(settings.FromAddress, settings.FromName)
+                .AddSmtpSender(() => new SmtpClient(settings.SmtpHost, settings.SmtpPort)
+                {
+                    EnableSsl = settings.EnableSsl,
+                    Credentials = string.IsNullOrEmpty(settings.UserName) ? null : new NetworkCredential(settings.UserName, settings.Password)
+                });
+
+            return services.AddScoped<IEmailService, FluentEmailService>();
+        }
 
         private IServiceCollection AddGateways()
         {

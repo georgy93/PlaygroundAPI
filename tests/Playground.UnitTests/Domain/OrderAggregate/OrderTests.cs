@@ -9,6 +9,7 @@ public class OrderTests
     private static readonly Address DefaultBillingAddress = new("lal2a st.", "LA", "LA", "USA", "112");
     private static readonly FullName DefaultBuyerFullName = new("Dwayne", "Rock", "Johnson");
     private static readonly string DefaultUserName = "username22";
+    private static readonly string DefaultBuyerEmail = "dwayne.johnson@example.com";
 
     private readonly FakeTimeProvider _timeProvider;
     private readonly PaymentMethod _defaultPaymentMethod;
@@ -25,7 +26,7 @@ public class OrderTests
         // Arrange
 
         // Act
-        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, _defaultPaymentMethod);
+        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, DefaultBuyerEmail, _defaultPaymentMethod);
 
         // Assert
         Assert.Equal(DefaultBuyerId, order.BuyerId);
@@ -33,16 +34,27 @@ public class OrderTests
         Assert.Equal(DefaultShippingAddress, order.ShippingAddress);
         Assert.Equal(DefaultBillingAddress, order.BillingAddress);
         Assert.Equal(OrderStatus.Submitted, order.OrderStatus);
+        Assert.Equal(DefaultBuyerEmail, order.BuyerEmail);
         // Assert.Equal(, order.OrderItems);
-        Assert.Single(order.DomainEvents);
+        Assert.Equal(2, order.DomainEvents.Count);
         Assert.Contains(order.DomainEvents, ev => ev.GetType() == typeof(OrderStartedDomainEvent));
+        Assert.Contains(order.DomainEvents, ev => ev is OrderStatusChangedDomainEvent e && e.OrderStatus == OrderStatus.Submitted);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not-an-email")]
+    public void Create_New_Order_With_Invalid_Buyer_Email_Should_Throw(string buyerEmail)
+    {
+        Assert.ThrowsAny<ArgumentException>(() =>
+            Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, buyerEmail, _defaultPaymentMethod));
     }
 
     [Fact]
     public void Processing_Order_From_Creation_To_Shipped_Should_Create_Correct_Domain_Events_And_Have_Correct_Statuses()
     {
         // Arrange
-        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, _defaultPaymentMethod);
+        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, DefaultBuyerEmail, _defaultPaymentMethod);
 
         // Act - Assert
         order.SetAwaitingValidationStatus();
@@ -60,13 +72,16 @@ public class OrderTests
         order.SetShippedStatus();
         Assert.Equal(OrderStatus.Shipped, order.OrderStatus);
         Assert.Contains(order.DomainEvents, ev => ev.GetType() == typeof(OrderShippedDomainEvent));
+
+        var statusChanges = order.DomainEvents.OfType<OrderStatusChangedDomainEvent>().Select(ev => ev.OrderStatus);
+        Assert.Equal([OrderStatus.Submitted, OrderStatus.AwaitingValidation, OrderStatus.StockConfirmed, OrderStatus.Paid, OrderStatus.Shipped], statusChanges);
     }
 
     [Fact]
     public void Cancel_Order_Should_Succeed_If_Not_Yet_Shipped_Or_Paid()
     {
         // Arrange
-        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, _defaultPaymentMethod);
+        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, DefaultBuyerEmail, _defaultPaymentMethod);
 
         // Act
         order.SetAwaitingValidationStatus();
@@ -81,7 +96,7 @@ public class OrderTests
     public void Cancel_Order_When_Paid_Should_Throw_Exceptio()
     {
         // Arrange
-        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, _defaultPaymentMethod);
+        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, DefaultBuyerEmail, _defaultPaymentMethod);
 
         // Act
         order.SetAwaitingValidationStatus();
@@ -96,7 +111,7 @@ public class OrderTests
     public void Cancel_Order_When_Shipped_Should_Throw_Exceptio()
     {
         // Arrange
-        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, _defaultPaymentMethod);
+        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, DefaultBuyerEmail, _defaultPaymentMethod);
 
         // Act
         order.SetAwaitingValidationStatus();
@@ -112,7 +127,7 @@ public class OrderTests
     public void SetCancelledStatusWhenStockIsRejected_When_AwaitingValidation_Should_Cancel_Order()
     {
         // Arrange
-        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, _defaultPaymentMethod);
+        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, DefaultBuyerEmail, _defaultPaymentMethod);
 
         // Act
         order.SetAwaitingValidationStatus();
@@ -120,6 +135,7 @@ public class OrderTests
 
         // Assert
         Assert.Equal(OrderStatus.Cancelled, order.OrderStatus);
+        Assert.Contains(order.DomainEvents, ev => ev is OrderStatusChangedDomainEvent e && e.OrderStatus == OrderStatus.Cancelled);
     }
 
 
@@ -132,7 +148,7 @@ public class OrderTests
         var unitPrice = 2;
         var discount = 1.00m;
         var pictureUri = new Uri("https://www.google.com");
-        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, _defaultPaymentMethod);
+        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, DefaultBuyerEmail, _defaultPaymentMethod);
 
         // Act
         order.AddOrderItem(productId, productName, unitPrice, discount, pictureUri, 1);
@@ -155,7 +171,7 @@ public class OrderTests
         var discount = 1.00m;
         var newDiscount = discount + 1;
         var pictureUri = new Uri("https://www.google.com");
-        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, _defaultPaymentMethod);
+        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, DefaultBuyerEmail, _defaultPaymentMethod);
 
         // Act
         order.AddOrderItem(productId, productName, unitPrice, discount, pictureUri);

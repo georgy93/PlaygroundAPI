@@ -37,7 +37,8 @@ public static class DependencyInjection
 
                     return new DefaultRabbitMQPersistentConnection(rabbitMqSettings.ToConnectionFactory(), rabbitMqSettings.ConnectFailureCooldown, logger);
                 })
-                .AddSingleton<IRabbitMqPublisher, RabbitMqPublisher>();
+                .AddSingleton<IRabbitMqPublisher, RabbitMqPublisher>()
+                .AddSingleton<IRabbitMqConsumer, RabbitMqConsumer>();
         }
     }
 }

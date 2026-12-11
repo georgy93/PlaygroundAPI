@@ -36,4 +36,13 @@ internal record RabbitMqSettings
 
     /// <summary>Immediate retries of a publish interrupted by a connection/channel problem (e.g. during automatic recovery).</summary>
     public int PublishRetryCount { get; init; } = 2;
+
+    /// <summary>This application's queue; bound to the exchange once per consumed event type. Failed messages go to "{QueueName}.dead-letter".</summary>
+    public string QueueName { get; init; } = "playground.api";
+
+    /// <summary>Unacknowledged messages the broker sends this consumer at a time.</summary>
+    public ushort PrefetchCount { get; init; } = 10;
+
+    /// <summary>Deliveries of a message (first one included) before the broker moves it to the dead-letter queue.</summary>
+    public int DeliveryLimit { get; init; } = 3;
 }

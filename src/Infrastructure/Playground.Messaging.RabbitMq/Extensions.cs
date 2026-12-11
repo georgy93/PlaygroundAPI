@@ -4,14 +4,14 @@ internal static class Extensions
 {
     extension(RabbitMqSettings rabbitMqSettings)
     {
-        public IConnectionFactory ToConnectionFactory() => new ConnectionFactory
+        public IConnectionFactory ToConnectionFactory(string connectionNameSuffix = null) => new ConnectionFactory
         {
             HostName = rabbitMqSettings.HostName,
             Port = rabbitMqSettings.Port,
             VirtualHost = rabbitMqSettings.VirtualHost,
             UserName = rabbitMqSettings.UserName,
             Password = rabbitMqSettings.Password,
-            ClientProvidedName = rabbitMqSettings.ClientProvidedConnectionName,
+            ClientProvidedName = rabbitMqSettings.ClientProvidedConnectionName + connectionNameSuffix,
             RequestedConnectionTimeout = rabbitMqSettings.ConnectionTimeout,
 
             // Once connected, the client re-establishes a lost connection by itself and restores its channels,

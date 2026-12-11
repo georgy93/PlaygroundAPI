@@ -23,12 +23,15 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     links:
       - sqlServer
       - redis
       #- mongoDb
       - rabbitMq
       - kafka
+      - mailpit
       #- elasticsearch
     networks: 
       - myapi-network
@@ -92,6 +95,17 @@ services:
     volumes:
       - rabbitmq:/var/lib/rabbitmq/mnesia
     networks: 
+      - myapi-network
+
+  # Catches every email the API sends (nothing is delivered for real). Inbox: http://localhost:8025
+  mailpit:
+    container_name: mailpit
+    image: axllent/mailpit
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # web UI
+    restart: on-failure
+    networks:
       - myapi-network
 
   zookeeper:
