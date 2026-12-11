@@ -6,6 +6,7 @@ using Domain.Entities.Aggregates.BuyerAggregate;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using JsonWebToken = Microsoft.IdentityModel.JsonWebTokens.JsonWebToken;
 using Microsoft.IdentityModel.Tokens;
 using Models;
 using System;
@@ -21,13 +22,15 @@ internal class IdentityService : IIdentityService
     private readonly IOptionsMonitor<JwtSettings> _jwtSettings;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly TokenValidationParameters _tokenValidationParameters;
+    private readonly ITokenBlocklist _tokenBlocklist;
 
     public IdentityService(ILogger<IdentityService> logger,
                            // IAuthenticationGateway authenticationGateWay,
                            IOptionsMonitor<JwtSettings> jwtSettings,
                            UserManager<ApplicationUser> userManager,
                            TokenValidationParameters tokenValidationParameters,
-                           TimeProvider timeProvider)
+                           TimeProvider timeProvider,
+                           ITokenBlocklist tokenBlocklist)
     {
         _logger = logger;
         //_authenticationGateWay = authenticationGateWay;
@@ -35,6 +38,7 @@ internal class IdentityService : IIdentityService
         _userManager = userManager;
         _tokenValidationParameters = tokenValidationParameters;
         _timeProvider = timeProvider;
+        _tokenBlocklist = tokenBlocklist;
     }
 
     public async Task<AuthenticationResult> RegisterAsync(UserRegistrationRequest request)
@@ -112,6 +116,13 @@ internal class IdentityService : IIdentityService
         return await GenerateAuthenticationResultForUserAsync(user);
     }
 
+    public Task LogoutAsync(string accessToken)
+    {
+        var token = new JsonWebToken(accessToken);
+
+        return _tokenBlocklist.BlockAsync(token.Id, new DateTimeOffset(token.ValidTo, TimeSpan.Zero));
+    }
+
     private ClaimsPrincipal GetPrincipalFromToken(string token)
     {
         try
@@ -153,12 +164,15 @@ internal class IdentityService : IIdentityService
         claims.AddRange(userClaims);
 
         var now = _timeProvider.GetUtcNow().UtcDateTime;
-        var key = Encoding.ASCII.GetBytes(_jwtSettings.CurrentValue.Secret);
+        var jwtSettings = _jwtSettings.CurrentValue;
+        var key = Encoding.ASCII.GetBytes(jwtSettings.Secret);
 
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(claims),
-            Expires = now.AddHours(_jwtSettings.CurrentValue.TokenLifetime.Minutes),
+            Issuer = jwtSettings.Issuer,
+            Audience = jwtSettings.Audience,
+            Expires = now.Add(jwtSettings.TokenLifetime),
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
         };
 

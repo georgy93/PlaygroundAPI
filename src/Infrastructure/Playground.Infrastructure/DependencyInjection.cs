@@ -112,10 +112,13 @@ public static class DependencyInjection
             {
                 ValidateIssuerSigningKey = true,
                 IssuerSigningKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(jwtSettings.Secret)),
-                ValidateIssuer = false,
-                ValidateAudience = false,
-                RequireExpirationTime = false,
-                ValidateLifetime = true
+                ValidateIssuer = true,
+                ValidIssuer = jwtSettings.Issuer,
+                ValidateAudience = true,
+                ValidAudience = jwtSettings.Audience,
+                RequireExpirationTime = true,
+                ValidateLifetime = true,
+                ClockSkew = jwtSettings.ClockSkew
             };
 
             services.AddAuthentication(auth =>
@@ -128,11 +131,14 @@ public static class DependencyInjection
             {
                 jwt.SaveToken = true;
                 jwt.TokenValidationParameters = tokenValidationParameters;
+                jwt.EventsType = typeof(BlocklistJwtBearerEvents);
             });
 
             return services
                 .Configure<JwtSettings>(jwtSettingsConfig)
                 .AddSingleton(tokenValidationParameters)
+                .AddSingleton<ITokenBlocklist, RedisTokenBlocklist>()
+                .AddScoped<BlocklistJwtBearerEvents>()
                 .AddScoped<IIdentityService, IdentityService>();
         }
 
@@ -140,6 +146,10 @@ public static class DependencyInjection
             .AddSingleton<IAuthorizationHandler, WorksForCompanyHandler>()
             .AddAuthorizationCore(options =>
             {
+                options.FallbackPolicy = new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme)
+                    .RequireAuthenticatedUser()
+                    .Build();
+
                 options.AddPolicy(AuthorizationPolicies.MustWorkForMe, policy =>
                 {
                     policy.AddRequirements(new WorksForCompanyRequirement("me.com"));

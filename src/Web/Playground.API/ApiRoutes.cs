@@ -40,6 +40,7 @@ public static class ApiRoutes
         public const string Login = IdentityControlerBase + "/login";
         public const string Register = IdentityControlerBase + "/register";
         public const string Refresh = IdentityControlerBase + "/refresh";
+        public const string Logout = IdentityControlerBase + "/logout";
     }
 
     //public static class Tags

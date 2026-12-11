@@ -9,4 +9,6 @@ public interface IIdentityService
     Task<AuthenticationResult> LoginAsync(UserLoginRequest request);
 
     Task<AuthenticationResult> RefreshTokenAsync(RefreshTokenRequest request);
+
+    Task LogoutAsync(string accessToken);
 }

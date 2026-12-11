@@ -62,7 +62,8 @@ public static class DependencyInjection
                          sp.GetRequiredService<IncreaseAggregatesVersionInterceptor>(),
                          sp.GetRequiredService<PostCommitDomainEventsInterceptor>());
                  }, contextLifetime: ServiceLifetime.Scoped) // Showing explicitly that the DbContext is shared across the HTTP request scope(graph of objects started in the HTTP request))
-                 .AddIdentity<ApplicationUser, IdentityRole>()
+                 // Not AddIdentity: it registers cookie authentication as the default scheme, which would override the JWT bearer one.
+                 .AddIdentityCore<ApplicationUser>()
                  .AddRoles<IdentityRole>()
                  .AddEntityFrameworkStores<AppDbContext>();
 

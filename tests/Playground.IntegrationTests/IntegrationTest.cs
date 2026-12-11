@@ -43,18 +43,20 @@ public abstract class IntegrationTest : IDisposable
         }
     }
 
-    protected async Task AuthenticateAsync(CancellationToken cancellationToken)
+    protected async Task<string> AuthenticateAsync(CancellationToken cancellationToken)
     {
         var jwt = await GetJwtAsync(cancellationToken);
 
         TestClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, jwt);
+
+        return jwt;
     }
 
     private async Task<string> GetJwtAsync(CancellationToken cancellationToken)
     {
         var response = await TestClient.PostAsJsonAsync(ApiRoutes.Identity.Register, new UserRegistrationRequest
         {
-            Email = "test@integration.com",
+            Email = $"test{Guid.NewGuid():N}@integration.com",
             Password = "somePassword1234!"
         });
 

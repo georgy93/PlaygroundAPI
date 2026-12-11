@@ -11,6 +11,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Infrastructure.Identity.Services;
 using Persistence.EntityFramework;
 
 public class CustomWebApplicationFactory : WebApplicationFactory<Startup>
@@ -31,6 +32,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Startup>
                     .UseInMemoryDatabase("IntegrationTestsDb")
                     // The in-memory provider has no transactions; without this, BeginTransaction throws.
                     .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
+
+                services.RemoveAll<ITokenBlocklist>();
+                services.AddSingleton<ITokenBlocklist, InMemoryTokenBlocklist>();
             }))
         .ConfigureAppConfiguration((hostingContext, config) =>
         {

@@ -24,27 +24,14 @@ public static class SwaggerSetup
             opt.ExampleFilters();
             opt.AddSecurityDefinition(JwtBearerDefaults.AuthenticationScheme, new OpenApiSecurityScheme
             {
-                Description = "JWT Authorization header using the bearer scheme",
+                Description = "Paste the token from /api/v1/identity/login or /register (without the \"Bearer \" prefix)",
                 BearerFormat = "JWT",
                 Name = HeaderNames.Authorization,
                 In = ParameterLocation.Header,
                 Type = SecuritySchemeType.Http,
-                Scheme = JwtBearerDefaults.AuthenticationScheme
-
+                Scheme = "bearer"
             });
-            opt.AddSecurityRequirement(x =>
-            {
-                var securityScheme = new OpenApiSecurityScheme
-                {
-                    //Reference = new OpenApiReference
-                    //{
-                    //    Id = JwtBearerDefaults.AuthenticationScheme,
-                    //    Type = ReferenceType.SecurityScheme
-                    //}
-                };
-
-                return []/* { { securityScheme, Array.Empty<string>() } }*/;
-            });
+            opt.OperationFilter<BearerAuthOperationFilter>();
             opt.IncludeXmlComments(GetCommentsPath());
 
             /* <PropertyGroup>
