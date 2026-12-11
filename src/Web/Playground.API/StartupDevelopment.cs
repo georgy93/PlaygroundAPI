@@ -5,7 +5,7 @@ using System.Diagnostics;
 /// <summary>
 /// This Startup class will be executed in developmend environment settings
 /// </summary>
-public class StartupDevelopment : Startup
+public sealed class StartupDevelopment : Startup
 {
     public StartupDevelopment(IConfiguration configuration, IWebHostEnvironment environment)
         : base(configuration, environment)

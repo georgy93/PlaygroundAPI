@@ -43,7 +43,7 @@ internal sealed class RabbitMqConsumer : IRabbitMqConsumer, IAsyncDisposable
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Consuming queue {QueueName} failed. Retrying in {RetryDelay}.", _settings.QueueName, RetryDelay);
+                _logger.LogConsumeFailed(ex, _settings.QueueName, RetryDelay);
             }
 
             try
@@ -88,11 +88,11 @@ internal sealed class RabbitMqConsumer : IRabbitMqConsumer, IAsyncDisposable
 
             await channel.BasicConsumeAsync(_settings.QueueName, autoAck: false, consumer, cancellationToken);
 
-            _logger.LogInformation("Consuming queue {QueueName} for {RoutingKeys}.", _settings.QueueName, string.Join(", ", routingKeys));
+            _logger.LogConsumingQueue(_settings.QueueName, string.Join(", ", routingKeys));
 
             await consumerLost.Task.WaitAsync(cancellationToken);
 
-            _logger.LogWarning("The consumer of queue {QueueName} stopped. Setting it up again.", _settings.QueueName);
+            _logger.LogConsumerStopped(_settings.QueueName);
         }
         finally
         {
@@ -140,8 +140,7 @@ internal sealed class RabbitMqConsumer : IRabbitMqConsumer, IAsyncDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Handling message {MessageId} ({MessageType}) failed. It is requeued, and dead-lettered to {DeadLetterQueue} after {DeliveryLimit} retries.",
-                message.MessageId, message.Type, DeadLetterQueueName, _settings.DeliveryLimit);
+            _logger.LogMessageHandlingFailed(ex, message.MessageId, message.Type, DeadLetterQueueName, _settings.DeliveryLimit);
 
             await TrySettleAsync(() => channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: true, CancellationToken.None), message);
             return;
@@ -159,7 +158,7 @@ internal sealed class RabbitMqConsumer : IRabbitMqConsumer, IAsyncDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Could not acknowledge message {MessageId}; the broker will redeliver it.", message.MessageId);
+            _logger.LogMessageSettleFailed(ex, message.MessageId);
         }
     }
 
@@ -174,7 +173,7 @@ internal sealed class RabbitMqConsumer : IRabbitMqConsumer, IAsyncDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "Error while closing the RabbitMQ consumer channel.");
+            _logger.LogConsumerChannelCloseFailed(ex);
         }
     }
 }

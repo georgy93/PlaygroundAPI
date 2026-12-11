@@ -1,6 +1,6 @@
 ﻿namespace Playground.UnitTests.Domain.Mocks;
 
-internal class MockedCurrencyLookupService : ICurrencyLookupService
+internal sealed class MockedCurrencyLookupService : ICurrencyLookupService
 {
     public bool IsSupported(string currencyCode) => true;
 }

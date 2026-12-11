@@ -1,6 +1,6 @@
 ﻿namespace Playground.Messaging.RabbitMq;
 
-internal record RabbitMqSettings
+internal sealed record RabbitMqSettings
 {
     public string ClientProvidedConnectionName { get; init; }
 

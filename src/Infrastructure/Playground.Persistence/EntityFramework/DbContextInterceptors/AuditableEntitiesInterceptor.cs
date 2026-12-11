@@ -5,7 +5,7 @@ using Domain.Services;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using System;
 
-internal class AuditableEntitiesInterceptor : ISaveChangesInterceptor
+internal sealed class AuditableEntitiesInterceptor : ISaveChangesInterceptor
 {
     private readonly TimeProvider _timeProvider;
     private readonly ICurrentUserService _currentUserService;

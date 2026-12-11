@@ -103,8 +103,8 @@ public class OrderTests
         order.SetStockConfirmedStatus();
         order.SetPaidStatus();
 
-        // Assert             
-        Assert.Throws<InvalidOperationException>(() => order.SetCancelledStatus());
+        // Assert
+        Assert.Throws<OrderStatusChangeException>(() => order.SetCancelledStatus());
     }
 
     [Fact]
@@ -119,8 +119,36 @@ public class OrderTests
         order.SetPaidStatus();
         order.SetShippedStatus();
 
-        // Assert             
-        Assert.Throws<InvalidOperationException>(order.SetCancelledStatus);
+        // Assert
+        Assert.Throws<OrderStatusChangeException>(order.SetCancelledStatus);
+    }
+
+    [Fact]
+    public void Skipping_A_Status_Should_Throw()
+    {
+        // Arrange
+        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, DefaultBuyerEmail, _defaultPaymentMethod);
+
+        // Act - Assert
+        Assert.Throws<OrderStatusChangeException>(order.SetPaidStatus);
+        Assert.Throws<OrderStatusChangeException>(order.SetShippedStatus);
+        Assert.Equal(OrderStatus.Submitted, order.OrderStatus);
+    }
+
+    [Fact]
+    public void Setting_The_Current_Status_Again_Should_Do_Nothing()
+    {
+        // Arrange
+        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, DefaultBuyerEmail, _defaultPaymentMethod);
+        order.SetCancelledStatus();
+        var domainEventsCount = order.DomainEvents.Count;
+
+        // Act
+        order.SetCancelledStatus();
+
+        // Assert
+        Assert.Equal(OrderStatus.Cancelled, order.OrderStatus);
+        Assert.Equal(domainEventsCount, order.DomainEvents.Count);
     }
 
     [Fact]

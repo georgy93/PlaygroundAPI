@@ -27,7 +27,7 @@ internal sealed class RabbitMqPublisher(IRabbitMQPersistentConnection connection
             }
             catch (Exception ex) when (IsTransient(ex) && attempt <= settings.PublishRetryCount)
             {
-                logger.LogWarning(ex, "Publishing message {MessageId} was interrupted (attempt {Attempt}). Retrying.", messageId, attempt);
+                logger.LogPublishInterrupted(ex, messageId, attempt);
 
                 await Task.Delay(TimeSpan.FromMilliseconds(250 * attempt), cancellationToken);
             }
@@ -45,7 +45,7 @@ internal sealed class RabbitMqPublisher(IRabbitMQPersistentConnection connection
             }
             catch (Exception ex)
             {
-                logger.LogDebug(ex, "Error while closing the RabbitMQ publishing channel.");
+                logger.LogPublisherChannelCloseFailed(ex);
             }
         }
 
@@ -94,7 +94,7 @@ internal sealed class RabbitMqPublisher(IRabbitMQPersistentConnection connection
             }
             catch (Exception ex)
             {
-                logger.LogDebug(ex, "Error while disposing a closed RabbitMQ channel.");
+                logger.LogClosedChannelDisposeFailed(ex);
             }
 
             _channel = null;

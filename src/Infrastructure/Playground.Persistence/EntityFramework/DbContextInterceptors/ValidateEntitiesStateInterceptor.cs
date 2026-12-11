@@ -3,7 +3,7 @@
 using Domain.SeedWork;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
-internal class ValidateEntitiesStateInterceptor : ISaveChangesInterceptor
+internal sealed class ValidateEntitiesStateInterceptor : ISaveChangesInterceptor
 {
     public ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {

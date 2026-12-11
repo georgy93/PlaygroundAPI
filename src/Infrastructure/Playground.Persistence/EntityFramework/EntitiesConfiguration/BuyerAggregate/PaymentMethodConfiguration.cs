@@ -2,7 +2,7 @@ namespace Playground.Persistence.EntityFramework.EntitiesConfiguration.BuyerAggr
 
 using Domain.Entities.Aggregates.BuyerAggregate;
 
-internal class PaymentMethodConfiguration : IEntityTypeConfiguration<PaymentMethod>
+internal sealed class PaymentMethodConfiguration : IEntityTypeConfiguration<PaymentMethod>
 {
     public void Configure(EntityTypeBuilder<PaymentMethod> builder)
     {
