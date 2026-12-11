@@ -4,10 +4,10 @@ using Behavior.Filters;
 using Behavior.Middlewares;
 using Behavior.Settings;
 using FluentValidation;
-using FluentValidations;
 using System.Text.Json.Serialization;
 using Swagger;
 using System.Text.Json;
+using Playground.Application.Common;
 
 public static class DependencyInjection
 {

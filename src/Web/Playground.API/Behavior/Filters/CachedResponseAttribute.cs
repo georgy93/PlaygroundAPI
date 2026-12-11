@@ -5,14 +5,14 @@ using System.Net.Mime;
 using Utils.Extensions;
 
 [AttributeUsage(validOn: AttributeTargets.Class | AttributeTargets.Method)]
-public sealed class CachedResponseAttribute : TypeFilterAttribute
+internal sealed class CachedResponseAttribute : TypeFilterAttribute
 {
     public CachedResponseAttribute(int timeToLiveSeconds) : base(typeof(CachedResponseAttributeImplementation))
     {
         Arguments = [timeToLiveSeconds];
     }
 
-    public class CachedResponseAttributeImplementation : IAsyncActionFilter
+    internal sealed class CachedResponseAttributeImplementation : IAsyncActionFilter
     {
         private readonly int _timeToLiveSeconds;
         private readonly IResponseCacheService _cacheService;

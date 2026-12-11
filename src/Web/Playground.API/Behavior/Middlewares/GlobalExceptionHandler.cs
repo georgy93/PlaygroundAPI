@@ -1,25 +1,26 @@
 ﻿namespace Playground.API.Behavior.Middlewares;
 
 using Domain.Exceptions;
+using Logging;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
-public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetailsService, ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
+internal sealed class GlobalExceptionHandler(IProblemDetailsService problemDetailsService, ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         if (httpContext.Response.HasStarted)
         {
-            logger.LogError(exception, "Unhandled exception for {Method} {Path}, but the response has already started.", httpContext.Request.Method, httpContext.Request.Path);
+            logger.LogUnhandledExceptionAfterResponseStarted(exception, httpContext.Request.Method, httpContext.Request.Path);
 
             return false;
         }
 
         if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
         {
-            logger.LogInformation("Request {Method} {Path} was aborted by the client.", httpContext.Request.Method, httpContext.Request.Path);
+            logger.LogRequestAborted(httpContext.Request.Method, httpContext.Request.Path);
 
             httpContext.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
 
@@ -59,7 +60,7 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
 
     private ProblemDetails CreateBusinessProblemDetails(HttpContext httpContext, BusinessException exception)
     {
-        logger.LogWarning("{ExceptionType} on {Method} {Path}: {Message}", exception.GetType().Name, httpContext.Request.Method, httpContext.Request.Path, exception.Message);
+        logger.LogHandledException(exception.GetType().Name, httpContext.Request.Method, httpContext.Request.Path, exception.Message);
 
         return new ProblemDetails
         {
@@ -70,7 +71,7 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
 
     private ProblemDetails CreateConcurrencyConflictProblemDetails(HttpContext httpContext)
     {
-        logger.LogWarning("Concurrency conflict on {Method} {Path}: the data was modified by another request.", httpContext.Request.Method, httpContext.Request.Path);
+        logger.LogConcurrencyConflict(httpContext.Request.Method, httpContext.Request.Path);
 
         return new ProblemDetails
         {
@@ -81,7 +82,7 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
 
     private ProblemDetails CreateUnexpectedProblemDetails(HttpContext httpContext, Exception exception)
     {
-        logger.LogError(exception, "Unhandled exception on {Method} {Path}.", httpContext.Request.Method, httpContext.Request.Path);
+        logger.LogUnhandledException(exception, httpContext.Request.Method, httpContext.Request.Path);
 
         return new ProblemDetails
         {

@@ -29,8 +29,17 @@ public static class ApiRoutes
     {
         private const string OrdersControllerBase = Base + "/orders";
 
+        private const string OrderStatus = OrdersControllerBase + "/{orderId:int}/status";
+
         public const string Get = OrdersControllerBase + "/{orderId:int}";
         public const string Create = OrdersControllerBase;
+        public const string CreateDraft = OrdersControllerBase + "/draft";
+        public const string SetAwaitingValidation = OrderStatus + "/awaiting-validation";
+        public const string SetStockConfirmed = OrderStatus + "/stock-confirmed";
+        public const string SetStockRejected = OrderStatus + "/stock-rejected";
+        public const string SetPaid = OrderStatus + "/paid";
+        public const string Ship = OrderStatus + "/shipped";
+        public const string Cancel = OrderStatus + "/cancelled";
     }
 
     public static class Identity

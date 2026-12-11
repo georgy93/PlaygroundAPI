@@ -6,7 +6,7 @@ using Microsoft.OpenApi;
 using System.IO;
 using System.Reflection;
 
-public static class SwaggerSetup
+internal static class SwaggerSetup
 {
     public static IServiceCollection AddSwagger(this IServiceCollection services, IConfiguration configuration) => services
         .AddSwaggerGen(opt =>

@@ -5,7 +5,7 @@ using Infrastructure.Identity.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 
-public class IdentityController : BaseController
+public sealed class IdentityController : BaseController
 {
     private readonly IIdentityService _identityService;
 

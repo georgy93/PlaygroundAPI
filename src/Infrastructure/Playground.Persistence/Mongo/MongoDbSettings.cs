@@ -1,6 +1,6 @@
 ﻿namespace Playground.Persistence.Mongo;
 
-internal class MongoDbSettings
+internal sealed class MongoDbSettings
 {
     public string DatabaseName { get; init; }
 

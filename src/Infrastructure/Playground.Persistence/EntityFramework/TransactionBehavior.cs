@@ -26,7 +26,7 @@ internal sealed class TransactionBehavior<TRequest, TResponse>(
         {
             var transaction = await dbContext.BeginTransactionAsync(cancellationToken);
 
-            logger.LogDebug("Begin transaction {TransactionId} for {CommandName}.", transaction.TransactionId, commandName);
+            logger.LogTransactionBegun(transaction.TransactionId, commandName);
 
             TResponse result;
             try
@@ -42,7 +42,7 @@ internal sealed class TransactionBehavior<TRequest, TResponse>(
             // Commit also dispatches the post-commit domain events (PostCommitDomainEventsInterceptor).
             await dbContext.CommitTransactionAsync(transaction);
 
-            logger.LogDebug("Committed transaction {TransactionId} for {CommandName}.", transaction.TransactionId, commandName);
+            logger.LogTransactionCommitted(transaction.TransactionId, commandName);
 
             return (result, transaction.TransactionId);
         });
@@ -63,7 +63,7 @@ internal sealed class TransactionBehavior<TRequest, TResponse>(
         catch (Exception ex)
         {
             // Don't fail the request: the change is committed and its events are in the outbox.
-            logger.LogError(ex, "Publishing the integration events of {CommandName} (transaction {TransactionId}) failed. The outbox job will retry.", commandName, transactionId);
+            logger.LogIntegrationEventsPublishFailed(ex, commandName, transactionId);
         }
     }
 }

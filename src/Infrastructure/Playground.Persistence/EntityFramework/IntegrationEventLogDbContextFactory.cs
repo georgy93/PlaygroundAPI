@@ -1,6 +1,6 @@
 ﻿namespace Playground.Persistence.EntityFramework;
 
-public class IntegrationEventLogDbContextFactory : IDesignTimeDbContextFactory<IntegrationEventLogDbContext>
+internal sealed class IntegrationEventLogDbContextFactory : IDesignTimeDbContextFactory<IntegrationEventLogDbContext>
 {
     public IntegrationEventLogDbContext CreateDbContext(string[] args)
     {

@@ -5,7 +5,7 @@ using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.IdGenerators;
 using MongoDB.Bson.Serialization.Serializers;
 
-internal class MongoEntityConfiguration : IEntityConfiguration
+internal sealed class MongoEntityConfiguration : IEntityConfiguration
 {
     public void Apply()
     {

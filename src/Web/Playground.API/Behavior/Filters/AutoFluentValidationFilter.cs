@@ -3,7 +3,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc.Filters;
 
-public sealed class AutoFluentValidationFilter : IAsyncActionFilter
+internal sealed class AutoFluentValidationFilter : IAsyncActionFilter
 {
     private readonly IServiceProvider _serviceProvider;
 

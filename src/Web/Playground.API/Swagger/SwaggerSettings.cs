@@ -1,6 +1,6 @@
 ﻿namespace Playground.API.Swagger;
 
-public record SwaggerSettings
+internal sealed record SwaggerSettings
 {
     public string Description { get; init; }
 

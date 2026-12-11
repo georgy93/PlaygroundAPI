@@ -4,7 +4,7 @@ using Application.Common.Integration;
 using EntityFramework;
 using System.Linq.Expressions;
 
-internal class IntegrationEventLogService : IIntegrationEventLogService, IDisposable
+internal sealed class IntegrationEventLogService : IIntegrationEventLogService, IDisposable
 {
     private readonly IntegrationEventLogDbContext _integrationEventLogContext;
     private readonly AppDbContext _appDbContext;
@@ -85,7 +85,7 @@ internal class IntegrationEventLogService : IIntegrationEventLogService, IDispos
         GC.SuppressFinalize(this);
     }
 
-    protected virtual void Dispose(bool disposing)
+    private void Dispose(bool disposing)
     {
         if (_isDisposed)
             return;

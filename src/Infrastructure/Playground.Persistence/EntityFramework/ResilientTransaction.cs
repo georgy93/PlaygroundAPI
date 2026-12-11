@@ -1,6 +1,6 @@
 ﻿namespace Playground.Persistence.EntityFramework;
 
-public class ResilientTransaction
+internal sealed class ResilientTransaction
 {
     private readonly DbContext _context;
 

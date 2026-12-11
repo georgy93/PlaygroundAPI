@@ -6,7 +6,7 @@ using Application.Common.Integration;
 /// PM Console: Add-Migration InitialCreate -Context IntegrationEventLogDbContext -OutputDir EntityFramework\Migrations\IntegrationEventLogDbContextMigrations
 /// https://docs.microsoft.com/en-us/ef/core/managing-schemas/migrations/providers?tabs=vs
 /// </summary>
-public class IntegrationEventLogDbContext : DbContext
+public sealed class IntegrationEventLogDbContext : DbContext
 {
     public const string DEFAULT_SCHEMA = "integration";
 

@@ -3,11 +3,11 @@
 using Settings;
 
 [AttributeUsage(validOn: AttributeTargets.Class | AttributeTargets.Method)]
-public sealed class ApiKeyAuthAttribute : TypeFilterAttribute
+internal sealed class ApiKeyAuthAttribute : TypeFilterAttribute
 {
     public ApiKeyAuthAttribute() : base(typeof(ApiKeyAuthAttributeImplementation)) { }
 
-    public class ApiKeyAuthAttributeImplementation : IAsyncActionFilter
+    internal sealed class ApiKeyAuthAttributeImplementation : IAsyncActionFilter
     {
         private const string ApiKeyHeaderName = "ApiKey";
 

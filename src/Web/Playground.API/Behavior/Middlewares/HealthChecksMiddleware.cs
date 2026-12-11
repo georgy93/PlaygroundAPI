@@ -4,7 +4,7 @@ using Infrastructure.HealthCheck;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using System.Text.Json;
 
-public static class HealthChecksMiddleware
+internal static class HealthChecksMiddleware
 {
     private static readonly JsonSerializerOptions DefaultJsonSerializerOptions = new()
     {

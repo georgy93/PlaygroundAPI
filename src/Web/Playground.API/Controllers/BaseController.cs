@@ -7,7 +7,7 @@ using System.Net.Mime;
 [Produces(MediaTypeNames.Application.Json)]
 [ProducesErrorResponseType(typeof(ProblemDetails))]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-public abstract class BaseController : ControllerBase
+public closed class BaseController : ControllerBase
 {
     protected IMediator Mediator => HttpContext.RequestServices.GetRequiredService<IMediator>();
 }
