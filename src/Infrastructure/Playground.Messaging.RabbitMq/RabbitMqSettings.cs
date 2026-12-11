@@ -43,6 +43,6 @@ internal record RabbitMqSettings
     /// <summary>Unacknowledged messages the broker sends this consumer at a time.</summary>
     public ushort PrefetchCount { get; init; } = 10;
 
-    /// <summary>Deliveries of a message (first one included) before the broker moves it to the dead-letter queue.</summary>
+    /// <summary>Retries of a failed message before the broker moves it to the dead-letter queue (3 = up to 4 attempts in all).</summary>
     public int DeliveryLimit { get; init; } = 3;
 }

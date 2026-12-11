@@ -12,8 +12,8 @@ using Playground.Persistence.EntityFramework;
 namespace Playground.Persistence.EntityFramework.Migrations.AppDbContextMigrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261211070735_InitialCreate")]
-partial class _20261211070735_InitialCreate
+[Migration("20261211122159_InitialCreate")]
+partial class _20261211122159_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -298,6 +298,11 @@ partial class _20261211070735_InitialCreate
                     .HasColumnType("int");
 
                 SqlServerPropertyBuilderExtensions.UseHiLo(id, "orderseq", "playground");
+
+                b.Property<string>("BuyerEmail")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)");
 
                 b.Property<long>("BuyerId")
                     .HasColumnType("bigint");

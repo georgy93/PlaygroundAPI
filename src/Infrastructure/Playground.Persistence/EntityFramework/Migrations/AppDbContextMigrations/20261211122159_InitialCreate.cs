@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Playground.Persistence.EntityFramework.Migrations.AppDbContextMigrations;
 
 /// <inheritdoc />
-public partial class _20261211070735_InitialCreate : Migration
+public partial class _20261211122159_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -88,6 +88,7 @@ public partial class _20261211070735_InitialCreate : Migration
             {
                 Id = table.Column<int>(type: "int", nullable: false),
                 BuyerId = table.Column<long>(type: "bigint", nullable: false),
+                BuyerEmail = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
                 PaymentMethodId = table.Column<long>(type: "bigint", nullable: false),
                 ShippingStreet = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: true),
                 ShippingCity = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: true),

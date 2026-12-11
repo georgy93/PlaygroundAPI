@@ -111,7 +111,7 @@ internal sealed class RabbitMqConsumer : IRabbitMqConsumer, IAsyncDisposable
             cancellationToken: cancellationToken);
 
         // Quorum queue: replicated, and counts deliveries itself, so a message that keeps failing is dead-lettered
-        // after DeliveryLimit attempts instead of being redelivered forever.
+        // after DeliveryLimit retries instead of being redelivered forever.
         await channel.QueueDeclareAsync(_settings.QueueName, durable: true, exclusive: false, autoDelete: false,
             arguments: new Dictionary<string, object>
             {
@@ -142,7 +142,7 @@ internal sealed class RabbitMqConsumer : IRabbitMqConsumer, IAsyncDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Handling message {MessageId} ({MessageType}) failed. It is requeued, and dead-lettered to {DeadLetterQueue} after {DeliveryLimit} deliveries.",
+            _logger.LogError(ex, "Handling message {MessageId} ({MessageType}) failed. It is requeued, and dead-lettered to {DeadLetterQueue} after {DeliveryLimit} retries.",
                 message.MessageId, message.Type, DeadLetterQueueName, _settings.DeliveryLimit);
 
             await TrySettleAsync(() => channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: true, CancellationToken.None), message);
