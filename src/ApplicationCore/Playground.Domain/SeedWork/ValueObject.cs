@@ -1,6 +1,6 @@
 ﻿namespace Playground.Domain.SeedWork;
 
-public abstract class ValueObject
+public closed class ValueObject
 {
     protected static bool EqualOperator(ValueObject left, ValueObject right)
     {

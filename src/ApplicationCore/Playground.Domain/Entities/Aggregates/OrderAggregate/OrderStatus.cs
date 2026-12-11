@@ -1,6 +1,6 @@
 ﻿namespace Playground.Domain.Entities.Aggregates.OrderAggregate;
 
-public class OrderStatus : SmartEnum<OrderStatus>
+public sealed class OrderStatus : SmartEnum<OrderStatus>
 {
     public static readonly OrderStatus Submitted = new("Submitted", 1);
     public static readonly OrderStatus AwaitingValidation = new("Awaiting Validation", 2);
@@ -9,5 +9,5 @@ public class OrderStatus : SmartEnum<OrderStatus>
     public static readonly OrderStatus Shipped = new("Shipped", 5);
     public static readonly OrderStatus Cancelled = new("Cancelled", 6);
 
-    protected OrderStatus(string name, int value) : base(name, value) { }
+    private OrderStatus(string name, int value) : base(name, value) { }
 }

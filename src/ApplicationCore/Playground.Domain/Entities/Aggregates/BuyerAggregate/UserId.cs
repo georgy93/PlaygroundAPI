@@ -1,8 +1,8 @@
 ﻿namespace Playground.Domain.Entities.Aggregates.BuyerAggregate;
 
-public class UserId : ValueObject
+public sealed class UserId : ValueObject
 {
-    protected UserId() { }
+    private UserId() { }
 
     public UserId(Guid value)
     {

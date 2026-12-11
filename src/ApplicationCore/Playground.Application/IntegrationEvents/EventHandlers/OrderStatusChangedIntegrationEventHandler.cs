@@ -12,13 +12,13 @@ internal sealed class OrderStatusChangedIntegrationEventHandler(IEmailService em
     {
         if (string.IsNullOrWhiteSpace(integrationEvent.BuyerEmail))
         {
-            logger.LogWarning("Order {OrderId} has no buyer email; no status email sent.", integrationEvent.OrderId);
+            logger.LogOrderStatusEmailSkipped(integrationEvent.OrderId);
             return;
         }
 
         await emailService.SendAsync(new EmailMessage(integrationEvent.BuyerEmail, BuildSubject(integrationEvent), BuildBody(integrationEvent)), cancellationToken);
 
-        logger.LogInformation("Sent the {OrderStatus} email for order {OrderId}.", integrationEvent.OrderStatus, integrationEvent.OrderId);
+        logger.LogOrderStatusEmailSent(integrationEvent.OrderStatus, integrationEvent.OrderId);
     }
 
     private static string BuildSubject(OrderStatusChangedIntegrationEvent integrationEvent)

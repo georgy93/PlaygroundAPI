@@ -1,3 +1,3 @@
 ﻿namespace Playground.Application.IntegrationEvents.Events;
 
-public record OrderStartedIntegrationEvent(long UserId) : IntegrationEvent;
+internal sealed record OrderStartedIntegrationEvent(long UserId) : IntegrationEvent;

@@ -1,9 +1,9 @@
 ﻿namespace Playground.Domain.Entities.Aggregates.OrderAggregate;
 
-public class Address : ValueObject
+public sealed class Address : ValueObject
 {
     // constructor for ef
-    protected Address() { }
+    private Address() { }
 
     public Address(string street, string city, string state, string country, string zipCode)
     {

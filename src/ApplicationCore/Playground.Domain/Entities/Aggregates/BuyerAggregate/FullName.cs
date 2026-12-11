@@ -1,10 +1,10 @@
 ﻿namespace Playground.Domain.Entities.Aggregates.BuyerAggregate;
 
-public class FullName : ValueObject
+public sealed class FullName : ValueObject
 {
     private string _fullNameString;
 
-    protected FullName() { }
+    private FullName() { }
 
     public FullName(string firstName, string surname, string lastName)
     {

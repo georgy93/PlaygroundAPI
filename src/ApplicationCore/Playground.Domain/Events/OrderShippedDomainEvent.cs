@@ -1,3 +1,3 @@
 ﻿namespace Playground.Domain.Events;
 
-public record OrderShippedDomainEvent(Order Order) : INotification;
+public sealed record OrderShippedDomainEvent(Order Order) : INotification;

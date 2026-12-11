@@ -2,7 +2,7 @@
 
 using Services;
 
-public abstract class AuditableEntity<TKey> : Entity<TKey>, IAuditableEntity
+public closed class AuditableEntity<TKey> : Entity<TKey>, IAuditableEntity
     where TKey : IEquatable<TKey>
 {
     public string CreatedBy { get; private set; }

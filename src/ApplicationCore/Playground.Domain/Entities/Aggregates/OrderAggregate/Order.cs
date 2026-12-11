@@ -9,7 +9,7 @@ public class Order : AggregateRootBase<int>
     private string _description;
     private bool _isDraft;
 
-    protected Order()
+    private Order()
     {
         _orderItems = [];
         _isDraft = false;
@@ -81,43 +81,43 @@ public class Order : AggregateRootBase<int>
 
     public void SetAwaitingValidationStatus()
     {
-        if (OrderStatus == OrderStatus.Submitted)
-        {
-            ChangeStatus(OrderStatus.AwaitingValidation);
+        if (!CanChangeStatusTo(OrderStatus.AwaitingValidation, OrderStatus.Submitted))
+            return;
 
-            AddDomainEvent(new OrderStatusChangedToAwaitingValidationDomainEvent(Id, _orderItems));
-            AddOrderChangedDomainEvent();
-        }
+        ChangeStatus(OrderStatus.AwaitingValidation);
+
+        AddDomainEvent(new OrderStatusChangedToAwaitingValidationDomainEvent(Id, _orderItems));
+        AddOrderChangedDomainEvent();
     }
 
     public void SetStockConfirmedStatus()
     {
-        if (OrderStatus == OrderStatus.AwaitingValidation)
-        {
-            ChangeStatus(OrderStatus.StockConfirmed);
-            _description = "All the items were confirmed with available stock.";
+        if (!CanChangeStatusTo(OrderStatus.StockConfirmed, OrderStatus.AwaitingValidation))
+            return;
 
-            AddDomainEvent(new OrderStatusChangedToStockConfirmedDomainEvent(Id));
-            AddOrderChangedDomainEvent();
-        }
+        ChangeStatus(OrderStatus.StockConfirmed);
+        _description = "All the items were confirmed with available stock.";
+
+        AddDomainEvent(new OrderStatusChangedToStockConfirmedDomainEvent(Id));
+        AddOrderChangedDomainEvent();
     }
 
     public void SetPaidStatus()
     {
-        if (OrderStatus == OrderStatus.StockConfirmed)
-        {
-            ChangeStatus(OrderStatus.Paid);
-            _description = "The payment was performed at a simulated \"American Bank checking bank account ending on XX35071\"";
+        if (!CanChangeStatusTo(OrderStatus.Paid, OrderStatus.StockConfirmed))
+            return;
 
-            AddDomainEvent(new OrderStatusChangedToPaidDomainEvent(Id, OrderItems));
-            AddOrderChangedDomainEvent();
-        }
+        ChangeStatus(OrderStatus.Paid);
+        _description = "The payment was performed at a simulated \"American Bank checking bank account ending on XX35071\"";
+
+        AddDomainEvent(new OrderStatusChangedToPaidDomainEvent(Id, OrderItems));
+        AddOrderChangedDomainEvent();
     }
 
     public void SetShippedStatus()
     {
-        if (OrderStatus != OrderStatus.Paid)
-            StatusChangeException(OrderStatus.Shipped);
+        if (!CanChangeStatusTo(OrderStatus.Shipped, OrderStatus.Paid))
+            return;
 
         ChangeStatus(OrderStatus.Shipped);
         _description = "The order was shipped.";
@@ -128,8 +128,8 @@ public class Order : AggregateRootBase<int>
 
     public void SetCancelledStatus()
     {
-        if (OrderStatus == OrderStatus.Paid || OrderStatus == OrderStatus.Shipped)
-            StatusChangeException(OrderStatus.Cancelled);
+        if (!CanChangeStatusTo(OrderStatus.Cancelled, OrderStatus.Submitted, OrderStatus.AwaitingValidation, OrderStatus.StockConfirmed))
+            return;
 
         ChangeStatus(OrderStatus.Cancelled);
         _description = $"The order was cancelled.";
@@ -140,20 +140,32 @@ public class Order : AggregateRootBase<int>
 
     public void SetCancelledStatusWhenStockIsRejected(IEnumerable<int> orderStockRejectedItems)
     {
-        if (OrderStatus == OrderStatus.AwaitingValidation)
-        {
-            ChangeStatus(OrderStatus.Cancelled);
+        if (!CanChangeStatusTo(OrderStatus.Cancelled, OrderStatus.AwaitingValidation))
+            return;
 
-            var itemsStockRejectedProductNames = OrderItems
-                .Where(orderItem => orderStockRejectedItems.Contains(orderItem.ProductId))
-                .Select(orderItem => orderItem.ProductName);
+        ChangeStatus(OrderStatus.Cancelled);
 
-            var itemsStockRejectedDescription = string.Join(", ", itemsStockRejectedProductNames);
+        var itemsStockRejectedProductNames = OrderItems
+            .Where(orderItem => orderStockRejectedItems.Contains(orderItem.ProductId))
+            .Select(orderItem => orderItem.ProductName);
 
-            _description = $"The product items don't have stock: ({itemsStockRejectedDescription}).";
+        var itemsStockRejectedDescription = string.Join(", ", itemsStockRejectedProductNames);
 
-            AddOrderChangedDomainEvent();
-        }
+        _description = $"The product items don't have stock: ({itemsStockRejectedDescription}).";
+
+        AddOrderChangedDomainEvent();
+    }
+
+    // Already having the status is not an error: the same command or message can arrive more than once.
+    private bool CanChangeStatusTo(OrderStatus newStatus, params OrderStatus[] allowedCurrentStatuses)
+    {
+        if (OrderStatus == newStatus)
+            return false;
+
+        if (!allowedCurrentStatuses.Contains(OrderStatus))
+            throw new OrderStatusChangeException(OrderStatus, newStatus);
+
+        return true;
     }
 
     private void ChangeStatus(OrderStatus newStatus)
@@ -177,7 +189,4 @@ public class Order : AggregateRootBase<int>
         if (!DomainEvents.OfType<OrderChangedDomainEvent>().Any())
             AddDomainEvent(new OrderChangedDomainEvent(this));
     }
-
-    private void StatusChangeException(OrderStatus orderStatusToChange)
-        => throw new InvalidOperationException($"Is not possible to change the order status from {OrderStatus} to {orderStatusToChange}.");
 }

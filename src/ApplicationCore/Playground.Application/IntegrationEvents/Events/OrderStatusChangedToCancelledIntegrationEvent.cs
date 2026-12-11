@@ -1,3 +1,3 @@
 ﻿namespace Playground.Application.IntegrationEvents.Events;
 
-public record OrderStatusChangedToCancelledIntegrationEvent : OrderStatusChangedBaseIntegrationEvent;
+internal sealed record OrderStatusChangedToCancelledIntegrationEvent : OrderStatusChangedBaseIntegrationEvent;

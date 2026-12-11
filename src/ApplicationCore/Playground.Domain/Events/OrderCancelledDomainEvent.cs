@@ -1,3 +1,3 @@
 ﻿namespace Playground.Domain.Events;
 
-public record OrderCancelledDomainEvent(Order Order) : INotification;
+public sealed record OrderCancelledDomainEvent(Order Order) : INotification;

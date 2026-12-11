@@ -1,3 +1,3 @@
 ﻿namespace Playground.Application.IntegrationEvents.Events;
 
-public record OrderStatusChangedToStockConfirmedIntegrationEvent : OrderStatusChangedBaseIntegrationEvent;
+internal sealed record OrderStatusChangedToStockConfirmedIntegrationEvent : OrderStatusChangedBaseIntegrationEvent;

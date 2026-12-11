@@ -7,7 +7,7 @@ public class Buyer : AggregateRootBase<long>
     private readonly HashSet<PaymentMethod> _paymentMethods = [];
 
     // ef wants default constructor or one that accpets values for all parameters. The access modifier is not important
-    protected Buyer() { }
+    private Buyer() { }
 
     // TODO: are names and email necessary?
     public Buyer(UserId userId, Email email, FullName fullName)

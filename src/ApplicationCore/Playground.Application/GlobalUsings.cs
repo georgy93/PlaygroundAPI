@@ -3,6 +3,7 @@ global using InterpolatedSql.Dapper;
 global using MediatR;
 global using Microsoft.Extensions.Logging;
 global using Playground.Application.Common;
+global using Playground.Application.Common.Logging;
 global using Playground.Application.Common.Dtos;
 global using Playground.Application.Common.Exceptions;
 global using Playground.Application.Common.Integration;

@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.IntegrationEvents.Events;
 
-public record OrderStatusChangedBaseIntegrationEvent : IntegrationEvent
+internal closed record OrderStatusChangedBaseIntegrationEvent : IntegrationEvent
 {
     public int OrderId { get; init; }
 

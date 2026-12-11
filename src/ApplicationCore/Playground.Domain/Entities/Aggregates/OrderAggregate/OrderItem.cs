@@ -2,7 +2,7 @@
 
 public class OrderItem : Entity<int>
 {
-    protected OrderItem() { }
+    private OrderItem() { }
 
     internal OrderItem(int productId, string productName, decimal unitPrice, decimal discount, Uri pictureUrl, int units = 1)
     {

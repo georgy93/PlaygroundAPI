@@ -1,3 +1,3 @@
 ﻿namespace Playground.Domain.Events;
 
-public record BuyerAndPaymentMethodVerifiedDomainEvent(Buyer Buyer, PaymentMethod Payment, int OrderId) : INotification;
+public sealed record BuyerAndPaymentMethodVerifiedDomainEvent(Buyer Buyer, PaymentMethod Payment, int OrderId) : INotification;

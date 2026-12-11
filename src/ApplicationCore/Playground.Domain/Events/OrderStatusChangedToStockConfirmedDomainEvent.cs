@@ -1,3 +1,3 @@
 ﻿namespace Playground.Domain.Events;
 
-public record OrderStatusChangedToStockConfirmedDomainEvent(int OrderId) : INotification;
+public sealed record OrderStatusChangedToStockConfirmedDomainEvent(int OrderId) : INotification;

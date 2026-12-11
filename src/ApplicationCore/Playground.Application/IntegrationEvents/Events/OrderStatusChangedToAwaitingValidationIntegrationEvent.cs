@@ -1,8 +1,8 @@
 ﻿namespace Playground.Application.IntegrationEvents.Events;
 
-public record OrderStatusChangedToAwaitingValidationIntegrationEvent : OrderStatusChangedBaseIntegrationEvent
+internal sealed record OrderStatusChangedToAwaitingValidationIntegrationEvent : OrderStatusChangedBaseIntegrationEvent
 {
     public IEnumerable<OrderStockItem> OrderStockItems { get; init; } = [];
 }
 
-public record OrderStockItem(int ProductId, int Units);
+internal sealed record OrderStockItem(int ProductId, int Units);

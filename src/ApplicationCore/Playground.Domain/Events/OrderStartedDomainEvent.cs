@@ -1,6 +1,6 @@
 ﻿namespace Playground.Domain.Events;
 
-public record OrderStartedDomainEvent(
+public sealed record OrderStartedDomainEvent(
     Order Order,
     string UserId,
     string UserName,

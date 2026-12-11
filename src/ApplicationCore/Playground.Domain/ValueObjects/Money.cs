@@ -2,14 +2,14 @@
 
 using Services;
 
-public class Money : ValueObject
+public sealed class Money : ValueObject
 {
     private string _displayValue;
 
     /// <summary>
     /// Constructor for EF
     /// </summary>
-    protected Money()
+    private Money()
     { }
 
     internal Money(decimal amount, string currency)

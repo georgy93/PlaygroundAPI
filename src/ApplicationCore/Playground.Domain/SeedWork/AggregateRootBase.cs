@@ -1,6 +1,6 @@
 ﻿namespace Playground.Domain.SeedWork;
 
-public abstract class AggregateRootBase<TKey> : Entity<TKey>, IAggregateRoot
+public closed class AggregateRootBase<TKey> : Entity<TKey>, IAggregateRoot
     where TKey : IEquatable<TKey>
 {
     private int _versionId; // used by entity builder

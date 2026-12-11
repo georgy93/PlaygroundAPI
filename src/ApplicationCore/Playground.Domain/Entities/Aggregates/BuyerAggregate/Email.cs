@@ -1,8 +1,8 @@
 ﻿namespace Playground.Domain.Entities.Aggregates.BuyerAggregate;
 
-public class Email : ValueObject
+public sealed class Email : ValueObject
 {
-    protected Email() { }
+    private Email() { }
 
     internal Email(string email)
     {

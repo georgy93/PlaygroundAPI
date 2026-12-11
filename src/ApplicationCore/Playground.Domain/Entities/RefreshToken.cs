@@ -1,6 +1,6 @@
 ﻿namespace Playground.Domain.Entities;
 
-public class RefreshToken : Entity<int>
+public sealed class RefreshToken : Entity<int>
 {
     private RefreshToken() { }
 

@@ -1,6 +1,6 @@
 ﻿namespace Playground.Domain.SeedWork;
 
-public abstract class Entity<TKey> : EntityBase, IEntity<TKey>
+public closed class Entity<TKey> : EntityBase, IEntity<TKey>
     where TKey : IEquatable<TKey>
 {
     private int? _requestedHashCode;

@@ -2,9 +2,9 @@
 
 using GuardClauses;
 
-public class PaymentMethod : Entity<int>
+public sealed class PaymentMethod : Entity<int>
 {
-    protected PaymentMethod() { }
+    private PaymentMethod() { }
 
     public PaymentMethod(CardType cardType, string alias, string cardNumber, string securityNumber, string cardHolderName, DateTime expiration, TimeProvider timeProvider)
     {
