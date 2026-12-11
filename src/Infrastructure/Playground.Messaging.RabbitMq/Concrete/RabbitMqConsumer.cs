@@ -70,9 +70,8 @@ internal sealed class RabbitMqConsumer : IRabbitMqConsumer, IAsyncDisposable
 
             var consumerLost = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-            // A lost connection is recovered by the client, together with this channel and consumer: nothing to do.
-            // With the connection up, a closed channel (channel-level error) or a consumer cancelled by the broker
-            // (e.g. queue deleted) is not recovered, so set everything up again.
+            // A lost connection is recovered by the client along with this channel and consumer. With the connection up,
+            // a closed channel or a consumer cancelled by the broker (e.g. queue deleted) isn't recovered: set it up again.
             Task OnStopped(object sender, AsyncEventArgs args)
             {
                 if (_connection.IsConnected)
@@ -110,8 +109,7 @@ internal sealed class RabbitMqConsumer : IRabbitMqConsumer, IAsyncDisposable
             arguments: new Dictionary<string, object> { ["x-queue-type"] = "quorum" },
             cancellationToken: cancellationToken);
 
-        // Quorum queue: replicated, and counts deliveries itself, so a message that keeps failing is dead-lettered
-        // after DeliveryLimit retries instead of being redelivered forever.
+        // Quorum queue: the broker counts deliveries, so a message that keeps failing is dead-lettered instead of redelivered forever.
         await channel.QueueDeclareAsync(_settings.QueueName, durable: true, exclusive: false, autoDelete: false,
             arguments: new Dictionary<string, object>
             {

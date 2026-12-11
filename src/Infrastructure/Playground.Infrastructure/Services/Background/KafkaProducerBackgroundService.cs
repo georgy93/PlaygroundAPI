@@ -6,9 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Playground.Messaging.Kafka.Serialization.Json;
 
-/// <summary>
-/// Produces a "ping" every 5 seconds. Single instance: one ping per period for the whole cluster, not one per API instance.
-/// </summary>
 internal class KafkaProducerBackgroundService : SingleInstanceBackgroundService
 {
     private const string Topic = "ping-pong";

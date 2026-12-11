@@ -10,8 +10,7 @@ public record IntegrationEvent
         CreationDate = DateTime.UtcNow;
     }
 
-    // System.Text.Json binds constructor parameters to properties by name (case-insensitive),
-    // so the parameter names must match the property names.
+    // System.Text.Json binds constructor parameters by name: keep them matching the property names.
     [JsonConstructor]
     public IntegrationEvent(Guid id, DateTime creationDate)
     {
@@ -19,7 +18,6 @@ public record IntegrationEvent
         CreationDate = creationDate;
     }
 
-    // [JsonInclude] lets System.Text.Json set the private init accessor when deserializing derived events.
     [JsonInclude]
     public Guid Id { get; private init; }
 

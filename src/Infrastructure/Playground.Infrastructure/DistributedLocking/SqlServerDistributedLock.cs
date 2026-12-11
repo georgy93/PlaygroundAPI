@@ -7,15 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Data;
 
-/// <summary>
-/// SQL Server application lock (sp_getapplock), the SQL Server equivalent of PostgreSQL's pg_try_advisory_xact_lock.
-/// <para>
-/// The lock is owned by a transaction on a dedicated connection, held open while the lock is held.
-/// Rolling the transaction back releases it; if the process dies or the connection breaks, SQL Server rolls back and
-/// releases it immediately, so a crashed holder never blocks the others. The (empty) transaction takes no other locks.
-/// </para>
-/// <para>Each held lock uses one pooled connection for its lifetime.</para>
-/// </summary>
+/// <summary>The lock belongs to a transaction on a dedicated connection: released on rollback, or by the server if the connection dies.</summary>
 internal sealed class SqlServerDistributedLock(IConfiguration configuration, IOptions<DistributedLockSettings> options, ILogger<SqlServerDistributedLock> logger)
     : IDistributedLock
 {

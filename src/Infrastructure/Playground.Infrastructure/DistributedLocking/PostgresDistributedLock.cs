@@ -9,15 +9,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 
-/// <summary>
-/// PostgreSQL advisory lock (pg_try_advisory_xact_lock), the same approach as SqlServerDistributedLock.
-/// <para>
-/// The lock is owned by a transaction on a dedicated connection, held open while the lock is held.
-/// Rolling the transaction back releases it; if the process dies or the connection breaks, PostgreSQL ends the
-/// transaction and releases it immediately. The (empty) transaction takes no other locks.
-/// </para>
-/// <para>Each held lock uses one pooled connection for its lifetime.</para>
-/// </summary>
+/// <summary>The lock belongs to a transaction on a dedicated connection: released on rollback, or by the server if the connection dies.</summary>
 internal sealed class PostgresDistributedLock(IConfiguration configuration, IOptions<DistributedLockSettings> options, ILogger<PostgresDistributedLock> logger)
     : IDistributedLock
 {
@@ -40,7 +32,6 @@ internal sealed class PostgresDistributedLock(IConfiguration configuration, IOpt
             await using var command = new NpgsqlCommand("SELECT pg_try_advisory_xact_lock(@key);", connection, transaction);
             command.Parameters.AddWithValue("key", key);
 
-            // Returns immediately: true if acquired, false if another session holds it.
             if (await command.ExecuteScalarAsync(cancellationToken) is not true)
             {
                 await ReleaseAsync(connection, transaction);
@@ -62,13 +53,10 @@ internal sealed class PostgresDistributedLock(IConfiguration configuration, IOpt
         }
     }
 
-    // Advisory locks are keyed by a bigint. The key is derived from the name with SHA-256 rather than PostgreSQL's
-    // hashtext(): that is an internal, undocumented function returning only 32 bits (more collisions between names).
-    // Big-endian read: the same key on every machine.
+    // SHA-256 rather than hashtext(), which is undocumented and only 32 bits. Big-endian, so every machine gets the same key.
     private static long ToAdvisoryLockKey(string resource)
         => BinaryPrimitives.ReadInt64BigEndian(SHA256.HashData(Encoding.UTF8.GetBytes(resource)));
 
-    // Verifies on the holder's own connection that the lock is still there: fails if the connection broke (lock released by the server).
     // In pg_locks a bigint advisory key is split into classid (high 32 bits) and objid (low 32 bits), with objsubid = 1.
     private static async Task<bool> IsLockHeldAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, long key, CancellationToken cancellationToken)
     {
@@ -104,7 +92,6 @@ internal sealed class PostgresDistributedLock(IConfiguration configuration, IOpt
             if (transaction is not null)
                 await transaction.DisposeAsync();
 
-            // Back to the pool with the transaction ended, so no lock goes with it (a broken connection is discarded by the pool).
             await connection.DisposeAsync();
         }
     }

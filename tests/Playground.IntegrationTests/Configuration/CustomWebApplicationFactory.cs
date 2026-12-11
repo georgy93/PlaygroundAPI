@@ -20,12 +20,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Startup>
         .ConfigureWebHostDefaults(builder => builder
             .UseStartup<Startup>()
             .UseTestServer()
-            // ConfigureTestServices runs AFTER Startup.ConfigureServices, so the registrations below replace the app's.
             .ConfigureTestServices(services =>
             {
-                // AddDbContext (EF Core 9+) registers the provider setup as IDbContextOptionsConfiguration<TContext>, and every
-                // registration is applied. Removing only AppDbContext would leave UseSqlServer in place next to
-                // UseInMemoryDatabase ("Services for database providers ... have been registered").
+                // EF Core 9+ applies every IDbContextOptionsConfiguration, so the app's UseSqlServer must go too.
                 services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
                 services.RemoveAll<DbContextOptions<AppDbContext>>();
                 services.RemoveAll<AppDbContext>();

@@ -32,10 +32,8 @@ public class Startup
     // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
     public virtual void Configure(IApplicationBuilder app)
     {
-        // First, so that it catches exceptions from every middleware after it (routing, CORS, auth, health checks...).
-        // Errors are ProblemDetails in every environment; in Development they also carry the exception details (see AddProblemDetails).
+        // First, so that it catches exceptions from every middleware after it.
         app.UseExceptionHandler();
-        // Bare error status codes without a body (e.g. 404 for an unknown route, 401 from auth) also get a ProblemDetails body.
         app.UseStatusCodePages();
 
         if (!Environment.IsDevelopment())

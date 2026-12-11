@@ -7,11 +7,7 @@ using Microsoft.Extensions.Logging;
 using Playground.Messaging.RabbitMq.Abstract;
 using System.Text.Json;
 
-/// <summary>
-/// Consumes the integration events the application subscribed to (AddIntegrationEventHandler) and runs their handlers.
-/// Not single-instance: every API instance consumes the same queue and the broker gives each message to one of them.
-/// Delivery is at-least-once, so a handler can see the same event twice (e.g. after a lost connection).
-/// </summary>
+/// <summary>Runs on every instance (competing consumers on one queue). Delivery is at-least-once: a handler can see an event twice.</summary>
 internal sealed class IntegrationEventsConsumerBackgroundService(
     IRabbitMqConsumer consumer,
     IEnumerable<IntegrationEventSubscription> subscriptions,

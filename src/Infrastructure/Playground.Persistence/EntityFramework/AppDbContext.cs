@@ -24,7 +24,6 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
     private readonly IMediator _mediator;
     private readonly ILogger<AppDbContext> _logger;
 
-    // Post-commit domain events taken from the entities on save, waiting for the data to be committed.
     private readonly List<INotification> _pendingPostCommitEvents = [];
 
     private IDbContextTransaction _currentTransaction;
@@ -52,13 +51,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
 
     public async Task<bool> SaveEntitiesAsync(CancellationToken cancellationToken)
     {
-        // Domain events are dispatched in two phases:
-        // A) In-transaction events: right BEFORE SaveChanges. The changes made by their handlers through this scoped
-        //    DbContext are committed in the same transaction as the aggregate (all or nothing).
         await this.DispatchInTransactionDomainEventsAsync(_mediator, cancellationToken);
 
-        // B) Post-commit events (IPostCommitDomainEvent): right AFTER the commit, for side effects outside the DB
-        //    (e.g. cache eviction). Taken from the entities now, so they are dispatched once; discarded if the save fails.
         _pendingPostCommitEvents.AddRange(this.TakePostCommitDomainEvents());
 
         int result;
@@ -74,8 +68,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
             throw;
         }
 
-        // Without an explicit transaction, SaveChanges has already committed. Inside one, the events wait for
-        // its commit (or are discarded on rollback): see PostCommitDomainEventsInterceptor.
+        // Inside an explicit transaction the events wait for its commit: see PostCommitDomainEventsInterceptor.
         if (Database.CurrentTransaction is null)
             await DispatchPostCommitDomainEventsAsync();
 

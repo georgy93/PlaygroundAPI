@@ -41,8 +41,7 @@ internal class IntegrationEventLogService : IIntegrationEventLogService, IDispos
         var eventLogEntry = new IntegrationEventLogEntry(integrationEvent, transaction.TransactionId);
         var dbTransaction = transaction.GetDbTransaction();
 
-        // The outbox entry must be committed in the SAME transaction as the business data. A transaction belongs to a
-        // connection, so this context must use the business context's connection (both point at the same database).
+        // The outbox entry must commit with the business data, so it has to use the business context's connection.
         if (_integrationEventLogContext.Database.GetDbConnection() != dbTransaction.Connection)
             _integrationEventLogContext.Database.SetDbConnection(dbTransaction.Connection);
 
@@ -101,7 +100,7 @@ internal class IntegrationEventLogService : IIntegrationEventLogService, IDispos
     {
         var query = _integrationEventLogContext.IntegrationEventEntries
            .Where(filter)
-           .OrderBy(e => e.CreationTime); // publish in the order the events happened
+           .OrderBy(e => e.CreationTime);
 
         var result = await (take is null ? query : query.Take(take.Value)).ToListAsync(cancellationToken);
 

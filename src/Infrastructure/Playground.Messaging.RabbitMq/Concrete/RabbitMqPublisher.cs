@@ -5,12 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Net.Mime;
 
-/// <summary>
-/// Publishes on one long-lived channel with publisher confirmations: <c>BasicPublishAsync</c> completes when the broker
-/// has acked the message and throws if it nacks it or returns it as unroutable. A channel must not be used by several
-/// threads at once, so publishes are serialised (each one waits for its confirm anyway).
-/// The exchange is declared when the channel is created; automatic topology recovery re-declares it after a reconnect.
-/// </summary>
+/// <summary>One long-lived channel with publisher confirms; publishes are serialised because a channel must not be shared between threads.</summary>
 internal sealed class RabbitMqPublisher(IRabbitMQPersistentConnection connection, IOptions<RabbitMqSettings> options, ILogger<RabbitMqPublisher> logger)
     : IRabbitMqPublisher, IAsyncDisposable
 {
@@ -73,7 +68,7 @@ internal sealed class RabbitMqPublisher(IRabbitMQPersistentConnection connection
                 MessageId = messageId,
                 Type = messageType,
                 ContentType = MediaTypeNames.Application.Json,
-                DeliveryMode = DeliveryModes.Persistent, // survives a broker restart (if the queue is durable)
+                DeliveryMode = DeliveryModes.Persistent,
                 Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds())
             };
 
@@ -116,7 +111,6 @@ internal sealed class RabbitMqPublisher(IRabbitMQPersistentConnection connection
         return channel;
     }
 
-    // Connection/channel interrupted (e.g. the client is recovering the connection): worth an immediate retry.
-    // Not transient: nack / unroutable (PublishException), broker blocked, no connection at all (cooldown) - the outbox retries those later.
+    // Interrupted by a connection/channel problem (e.g. during recovery): worth an immediate retry. Anything else is left to the outbox.
     private static bool IsTransient(Exception ex) => ex is AlreadyClosedException or OperationInterruptedException;
 }

@@ -3,10 +3,6 @@
 using Abstract;
 using Microsoft.Extensions.Logging;
 
-/// <summary>
-/// Creates the connection once, on first use. After that, connection loss is handled by the client's automatic recovery
-/// (see <see cref="Extensions"/>): this class never opens a second connection, it only reports state.
-/// </summary>
 internal sealed class DefaultRabbitMQPersistentConnection : IRabbitMQPersistentConnection
 {
     private readonly IConnectionFactory _connectionFactory;
@@ -143,7 +139,6 @@ internal sealed class DefaultRabbitMQPersistentConnection : IRabbitMQPersistentC
         return Task.CompletedTask;
     }
 
-    // Resource alarm on the broker (memory/disk): publishes would hang. Not a connection problem: don't reconnect, stop publishing.
     private Task OnConnectionBlockedAsync(object sender, ConnectionBlockedEventArgs e)
     {
         _isBlocked = true;
@@ -160,7 +155,6 @@ internal sealed class DefaultRabbitMQPersistentConnection : IRabbitMQPersistentC
         return Task.CompletedTask;
     }
 
-    // An exception thrown by one of OUR callbacks (e.g. a consumer handler). Not a connection problem: log it.
     private Task OnCallbackExceptionAsync(object sender, CallbackExceptionEventArgs e)
     {
         _logger.LogError(e.Exception, "Exception in a RabbitMQ callback.");

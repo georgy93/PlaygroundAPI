@@ -8,10 +8,7 @@ internal static class DbContextExtensions
     // Guards against handlers that keep raising new events forever.
     private const int MaxInTransactionDispatchRounds = 10;
 
-    /// <summary>
-    /// Dispatches in-transaction domain events (those NOT marked with <see cref="IPostCommitDomainEvent"/>) before SaveChanges.
-    /// Handlers may raise further events on tracked entities, so dispatching repeats until none are left.
-    /// </summary>
+    /// <summary>Repeats until no events are left, since handlers may raise further events.</summary>
     public static async Task DispatchInTransactionDomainEventsAsync(this DbContext context, IMediator mediator, CancellationToken cancellationToken)
     {
         for (var round = 1; ; round++)
@@ -28,9 +25,6 @@ internal static class DbContextExtensions
         }
     }
 
-    /// <summary>
-    /// Removes and returns the post-commit domain events of all tracked entities. They are dispatched once the data is committed.
-    /// </summary>
     public static List<INotification> TakePostCommitDomainEvents(this DbContext context)
         => context.TakeDomainEvents(domainEvent => domainEvent is IPostCommitDomainEvent);
 

@@ -32,7 +32,6 @@ internal class IntegrationEventsService : IIntegrationEventsService
             // Runtime type: with the static type (IntegrationEvent) only the base properties would be serialized.
             var body = JsonSerializer.SerializeToUtf8Bytes(integrationEvent, eventType);
 
-            // Completes once the broker has confirmed the message. Message id = event id, so consumers can drop duplicates.
             await _publisher.PublishAsync(
                 routingKey: eventType.Name,
                 body,

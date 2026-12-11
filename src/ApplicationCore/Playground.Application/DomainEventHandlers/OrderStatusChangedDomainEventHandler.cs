@@ -1,6 +1,5 @@
 namespace Playground.Application.DomainEventHandlers;
 
-// In-transaction: the integration event is written to the outbox in the same transaction as the status change.
 internal class OrderStatusChangedDomainEventHandler(IOrderingIntegrationEventService orderingIntegrationEventService)
     : INotificationHandler<OrderStatusChangedDomainEvent>
 {

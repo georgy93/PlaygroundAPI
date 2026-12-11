@@ -5,26 +5,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-/// <summary>
-/// Periodic background work that runs on only ONE instance at a time when several instances of the API are running.
-/// <para>
-/// Every <see cref="Period"/>, each instance tries to take the distributed lock <see cref="LockName"/> (without waiting).
-/// The one that gets it runs <see cref="ExecuteOnceAsync"/> and releases the lock; the others skip that tick.
-/// If the lock is lost mid-run, the cancellation token passed to <see cref="ExecuteOnceAsync"/> is cancelled.
-/// </para>
-/// <para>A failing run is logged and retried on the next tick; it never stops the service (or the host).</para>
-/// </summary>
+/// <summary>Every <see cref="Period"/>, the instance that gets the lock runs the work; the others skip that tick.</summary>
 internal abstract class SingleInstanceBackgroundService(IServiceScopeFactory scopeFactory, ILogger logger) : BackgroundService
 {
-    /// <summary>Name of the distributed lock; must be the same on every instance and unique per kind of work.</summary>
     protected abstract string LockName { get; }
 
     protected abstract TimeSpan Period { get; }
 
-    /// <summary>
-    /// One run of the work, while holding the lock. <paramref name="services"/> is a fresh scope for this run.
-    /// Honour <paramref name="cancellationToken"/>: it is cancelled on shutdown AND when the lock is lost.
-    /// </summary>
+    /// <summary><paramref name="cancellationToken"/> is also cancelled when the lock is lost.</summary>
     protected abstract Task ExecuteOnceAsync(IServiceProvider services, CancellationToken cancellationToken);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -43,7 +31,6 @@ internal abstract class SingleInstanceBackgroundService(IServiceScopeFactory sco
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
-            // Clean shutdown.
         }
     }
 

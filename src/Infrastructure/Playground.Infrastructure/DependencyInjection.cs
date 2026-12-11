@@ -55,7 +55,6 @@ public static class DependencyInjection
             var redisConnectionString = configuration.GetConnectionString("Redis")
                 ?? throw new InvalidOperationException("Redis connection string is missing.");
                         
-            // With abortConnect=false in the connection string, startup doesn't fail if Redis is down: it reconnects in the background.
             services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisConnectionString));
 
             Task<IConnectionMultiplexer> GetMultiplexer(IServiceProvider sp) => Task.FromResult(sp.GetRequiredService<IConnectionMultiplexer>());
@@ -64,7 +63,6 @@ public static class DependencyInjection
                 .AddFusionCache()
                 .WithOptions(options =>
                 {
-                    // If Redis is down, skip it for a while instead of paying the timeout on every request.
                     options.DistributedCacheCircuitBreakerDuration = TimeSpan.FromSeconds(10);
                     options.BackplaneCircuitBreakerDuration = TimeSpan.FromSeconds(10);
                 })
@@ -80,9 +78,6 @@ public static class DependencyInjection
             return services;
         }
 
-        // Lock shared by all instances of the API, e.g. so that a background job runs on one instance at a time.
-        // "DistributedLock:Provider": SqlServer (default, sp_getapplock), Postgres (advisory lock)
-        // or Redis (uses the IConnectionMultiplexer above).
         private IServiceCollection AddDistributedLocking(IConfiguration configuration)
         {
             var section = configuration.GetSection(DistributedLockSettings.SectionName);
@@ -95,7 +90,6 @@ public static class DependencyInjection
                           $"{DistributedLockSettings.SectionName}:{nameof(DistributedLockSettings.KeepAliveInterval)} must be positive and shorter than {nameof(DistributedLockSettings.LeaseDuration)}.")
                 .ValidateOnStart();
 
-            // Both implementations are stateless (each held lock carries its own connection / token), so singleton.
             return provider switch
             {
                 DistributedLockProvider.SqlServer => services.AddSingleton<IDistributedLock, SqlServerDistributedLock>(),

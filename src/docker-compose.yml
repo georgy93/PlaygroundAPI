@@ -97,7 +97,7 @@ services:
     networks: 
       - myapi-network
 
-  # Catches every email the API sends (nothing is delivered for real). Inbox: http://localhost:8025
+  # Inbox: http://localhost:8025
   mailpit:
     container_name: mailpit
     image: axllent/mailpit

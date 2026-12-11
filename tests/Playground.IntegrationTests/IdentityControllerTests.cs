@@ -147,7 +147,6 @@ public class IdentityControllerTests : IntegrationTest
         Assert.Contains(IdentityErrors.InvalidUserPasswordCombination, authenticationResult.Errors);
     }
 
-    // Unique per call: the in-memory database is shared by all the tests in the run, so a reused email
-    // would make an unrelated test see the user as already registered.
+    // The in-memory database is shared by every test in the run.
     private static string GenerateEmail() => $"someemail{Guid.NewGuid():N}@yahoo.com";
 }

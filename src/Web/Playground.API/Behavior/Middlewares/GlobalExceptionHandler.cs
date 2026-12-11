@@ -6,17 +6,6 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
-/// <summary>
-/// Single place that turns exceptions into RFC 7807 ProblemDetails responses:
-/// <list type="table">
-/// <item>ValidationException  -> 400, ValidationProblemDetails with all errors grouped by property</item>
-/// <item>BusinessException    -> its HttpStatusCode (422 by default, 404 for RecordNotFoundException)</item>
-/// <item>DbUpdateConcurrencyException -> 409, another request changed the same aggregate in between (optimistic concurrency)</item>
-/// <item>request aborted      -> 499, nothing written (the client is gone)</item>
-/// <item>anything else        -> 500, no internal details (exception details only in Development, see AddProblemDetails)</item>
-/// </list>
-/// The body always carries a traceId (added by the ProblemDetails service) to correlate with the logs.
-/// </summary>
 public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetailsService, ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
@@ -79,8 +68,6 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
         };
     }
 
-    // Optimistic concurrency: the aggregate's VersionId changed since it was loaded, i.e. another request (possibly on
-    // another API instance) saved it in between. Nothing was overwritten; the client should reload and retry.
     private ProblemDetails CreateConcurrencyConflictProblemDetails(HttpContext httpContext)
     {
         logger.LogWarning("Concurrency conflict on {Method} {Path}: the data was modified by another request.", httpContext.Request.Method, httpContext.Request.Path);
@@ -103,8 +90,7 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
         };
     }
 
-    // "ShippingAddress.City" -> "shippingAddress.city", "OrderItems[0].Units" -> "orderItems[0].units":
-    // matches the camelCase JSON the client sent (and the keys [ApiController] model-binding errors use).
+    // "OrderItems[0].Units" -> "orderItems[0].units", matching the JSON the client sent.
     private static string ToCamelCasePath(string propertyName) => string.Join('.',
         propertyName.Split('.').Select(JsonNamingPolicy.CamelCase.ConvertName));
 }

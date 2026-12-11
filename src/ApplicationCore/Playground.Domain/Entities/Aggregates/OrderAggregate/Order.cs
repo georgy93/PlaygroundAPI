@@ -172,7 +172,6 @@ public class Order : AggregateRootBase<int>
         AddDomainEvent(orderStartedDomainEvent);
     }
 
-    // One per unit of work is enough: several changes in the same save only need to be signalled once.
     private void AddOrderChangedDomainEvent()
     {
         if (!DomainEvents.OfType<OrderChangedDomainEvent>().Any())

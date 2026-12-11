@@ -12,7 +12,6 @@ internal sealed record EmailSettings
 
     public bool EnableSsl { get; init; }
 
-    /// <summary>Optional: leave empty for SMTP servers without authentication (e.g. Mailpit).</summary>
     public string UserName { get; init; }
 
     public string Password { get; init; }

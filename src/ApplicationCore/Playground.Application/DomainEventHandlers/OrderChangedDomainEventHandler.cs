@@ -3,10 +3,6 @@ namespace Playground.Application.DomainEventHandlers;
 using Common.Caching;
 using Microsoft.Extensions.Caching.Hybrid;
 
-/// <summary>
-/// Post-commit: evicts the cached order once the change is persisted, so the next read reloads it from the DB.
-/// Removal goes to L1 + L2 (Redis), and the FusionCache backplane evicts the L1 copy on the other instances.
-/// </summary>
 internal class OrderChangedDomainEventHandler : INotificationHandler<OrderChangedDomainEvent>
 {
     private readonly HybridCache _cache;

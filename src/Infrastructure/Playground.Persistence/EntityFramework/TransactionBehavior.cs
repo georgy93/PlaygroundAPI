@@ -5,15 +5,6 @@ using Application.Services;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
-/// <summary>
-/// Runs every <see cref="ITransactionalCommand"/> in one database transaction: the handler's changes, the in-transaction
-/// domain event handlers' changes and the integration events written to the outbox are committed together.
-/// After the commit it publishes that transaction's integration events.
-/// <para>
-/// Registered after ValidationBehavior, so invalid commands never open a transaction.
-/// Commands sent while a transaction is already open (e.g. from a domain event handler) join it.
-/// </para>
-/// </summary>
 internal sealed class TransactionBehavior<TRequest, TResponse>(
     AppDbContext dbContext,
     IOrderingIntegrationEventService orderingIntegrationEventService,
@@ -28,8 +19,7 @@ internal sealed class TransactionBehavior<TRequest, TResponse>(
 
         var commandName = typeof(TRequest).Name;
 
-        // Execution strategy: required by EF when connection resiliency (EnableRetryOnFailure) is on, a no-op otherwise.
-        // On a transient failure the whole unit (transaction + handler) is retried, never half of it.
+        // With EnableRetryOnFailure, a transient failure re-runs the whole transaction, handler included.
         var strategy = dbContext.Database.CreateExecutionStrategy();
 
         var (response, transactionId) = await strategy.ExecuteAsync(async () =>
@@ -45,7 +35,6 @@ internal sealed class TransactionBehavior<TRequest, TResponse>(
             }
             catch
             {
-                // Doesn't throw, so the handler's exception is the one that propagates.
                 await dbContext.RollbackTransactionAsync();
                 throw;
             }
@@ -73,8 +62,7 @@ internal sealed class TransactionBehavior<TRequest, TResponse>(
         }
         catch (Exception ex)
         {
-            // The command succeeded and its events are safely in the outbox: the background job will publish them.
-            // Failing the request here would report a failure for a change that IS committed.
+            // Don't fail the request: the change is committed and its events are in the outbox.
             logger.LogError(ex, "Publishing the integration events of {CommandName} (transaction {TransactionId}) failed. The outbox job will retry.", commandName, transactionId);
         }
     }

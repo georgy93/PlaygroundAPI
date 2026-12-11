@@ -3,11 +3,7 @@ namespace Playground.Infrastructure.DistributedLocking;
 using Application.Interfaces;
 using Microsoft.Extensions.Logging;
 
-/// <summary>
-/// A held lock, shared by the providers. While held, it calls <c>keepAliveAsync</c> every <c>keepAliveInterval</c>
-/// (Redis: renew the lease; SQL Server: check the lock is still there). The first failure cancels <see cref="LockLost"/>:
-/// we can no longer be sure we are the only holder, so the work must stop.
-/// </summary>
+/// <summary>The first failed keep-alive cancels <see cref="LockLost"/>: we can no longer be sure we are the only holder.</summary>
 internal sealed class DistributedLockHandle : IDistributedLockHandle
 {
     private readonly Func<CancellationToken, Task<bool>> _keepAliveAsync;
@@ -47,7 +43,6 @@ internal sealed class DistributedLockHandle : IDistributedLockHandle
         }
         catch (Exception ex)
         {
-            // Not fatal: SQL Server releases the lock when the connection closes, Redis when the lease expires.
             _logger.LogWarning(ex, "Failed to release distributed lock {LockName}. It will be freed when its connection closes / lease expires.", Name);
         }
         finally
@@ -95,7 +90,6 @@ internal sealed class DistributedLockHandle : IDistributedLockHandle
         }
         catch (OperationCanceledException) when (_stopKeepAlive.IsCancellationRequested)
         {
-            // Disposed: normal end.
         }
     }
 }

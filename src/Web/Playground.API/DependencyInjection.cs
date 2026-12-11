@@ -30,8 +30,6 @@ public static class DependencyInjection
                     //options.JsonSerializerOptions.Converters.Add(new JsonStringEnumMemberConverter());
                 });
 
-            // All error responses are RFC 7807 ProblemDetails, with a traceId to correlate with the logs:
-            // exceptions (GlobalExceptionHandler), [ApiController] model-binding errors and bare status codes (UseStatusCodePages).
             services.AddProblemDetails(options =>
             {
                 options.CustomizeProblemDetails = context =>
@@ -60,14 +58,11 @@ public static class DependencyInjection
 
         private IServiceCollection AddFluentValidations()
         {
-            // Validators run in the MediatR pipeline (ValidationBehavior), for every command/query whatever sent it
-            // (controller, message consumer, background job). A failure throws ValidationException -> 400 in GlobalExceptionHandler.
             // https://docs.fluentvalidation.net/en/latest/upgrading-to-11.html
             services
               .AddValidatorsFromAssemblyContaining(typeof(BaseValidator<>));
 
-            // Stop at the first failing rule of a property (no "required" + "too short" for the same empty field),
-            // but keep validating the other properties, so the client gets all errors in one response.
+            // One error per property, but every property is validated.
             ValidatorOptions.Global.DefaultRuleLevelCascadeMode = CascadeMode.Stop;
 
             return services;

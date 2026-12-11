@@ -3,11 +3,7 @@ namespace Playground.Persistence.EntityFramework.DbContextInterceptors;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using System.Data.Common;
 
-/// <summary>
-/// When <see cref="AppDbContext.SaveEntitiesAsync"/> runs inside an explicit transaction (AppDbContext.BeginTransactionAsync,
-/// ResilientTransaction, Database.BeginTransaction...), the post-commit domain events wait until that transaction ends:
-/// dispatched after it commits, discarded if it fails or is rolled back.
-/// </summary>
+/// <summary>Holds the post-commit domain events of an explicit transaction until it commits; drops them if it doesn't.</summary>
 internal class PostCommitDomainEventsInterceptor : DbTransactionInterceptor
 {
     public override async Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
