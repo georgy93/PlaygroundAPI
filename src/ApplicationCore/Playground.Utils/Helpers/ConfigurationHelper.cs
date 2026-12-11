@@ -17,10 +17,10 @@ public static class ConfigurationHelper
 
         return new ConfigurationBuilder()
             .SetBasePath(basePath)
-            .AddEnvironmentVariables()
-            .AddCommandLine(args)
             .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
             .AddJsonFile($"appsettings.{environment}.json", optional: true, reloadOnChange: true)
+            .AddEnvironmentVariables()
+            .AddCommandLine(args)
             .Build();
     }
 }
