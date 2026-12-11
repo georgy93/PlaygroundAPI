@@ -63,6 +63,7 @@ public class Order : AggregateRootBase<int>
         {
             orderItem = new OrderItem(productId, productName, unitPrice, discount, pictureUrl, units);
             _orderItems.Add(orderItem);
+            AddOrderChangedDomainEvent();
 
             return;
         }
@@ -71,6 +72,7 @@ public class Order : AggregateRootBase<int>
             orderItem.SetNewDiscount(discount);
 
         orderItem.AddUnits(units);
+        AddOrderChangedDomainEvent();
     }
 
     public void SetAwaitingValidationStatus()
@@ -80,6 +82,7 @@ public class Order : AggregateRootBase<int>
             OrderStatus = OrderStatus.AwaitingValidation;
 
             AddDomainEvent(new OrderStatusChangedToAwaitingValidationDomainEvent(Id, _orderItems));
+            AddOrderChangedDomainEvent();
         }
     }
 
@@ -91,6 +94,7 @@ public class Order : AggregateRootBase<int>
             _description = "All the items were confirmed with available stock.";
 
             AddDomainEvent(new OrderStatusChangedToStockConfirmedDomainEvent(Id));
+            AddOrderChangedDomainEvent();
         }
     }
 
@@ -102,6 +106,7 @@ public class Order : AggregateRootBase<int>
             _description = "The payment was performed at a simulated \"American Bank checking bank account ending on XX35071\"";
 
             AddDomainEvent(new OrderStatusChangedToPaidDomainEvent(Id, OrderItems));
+            AddOrderChangedDomainEvent();
         }
     }
 
@@ -114,6 +119,7 @@ public class Order : AggregateRootBase<int>
         _description = "The order was shipped.";
 
         AddDomainEvent(new OrderShippedDomainEvent(this));
+        AddOrderChangedDomainEvent();
     }
 
     public void SetCancelledStatus()
@@ -125,6 +131,7 @@ public class Order : AggregateRootBase<int>
         _description = $"The order was cancelled.";
 
         AddDomainEvent(new OrderCancelledDomainEvent(this));
+        AddOrderChangedDomainEvent();
     }
 
     public void SetCancelledStatusWhenStockIsRejected(IEnumerable<int> orderStockRejectedItems)
@@ -140,6 +147,8 @@ public class Order : AggregateRootBase<int>
             var itemsStockRejectedDescription = string.Join(", ", itemsStockRejectedProductNames);
 
             _description = $"The product items don't have stock: ({itemsStockRejectedDescription}).";
+
+            AddOrderChangedDomainEvent();
         }
     }
 
@@ -150,6 +159,13 @@ public class Order : AggregateRootBase<int>
                                                                   paymentMethod.CardHolderName, paymentMethod.Expiration);
 
         AddDomainEvent(orderStartedDomainEvent);
+    }
+
+    // One per unit of work is enough: several changes in the same save only need to be signalled once.
+    private void AddOrderChangedDomainEvent()
+    {
+        if (!DomainEvents.OfType<OrderChangedDomainEvent>().Any())
+            AddDomainEvent(new OrderChangedDomainEvent(this));
     }
 
     private void StatusChangeException(OrderStatus orderStatusToChange)

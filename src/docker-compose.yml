@@ -16,12 +16,16 @@ services:
     restart: on-failure
     environment:
       - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=PlaygroundDB;User Id=sa; Password=1234!qwerty;MultipleActiveResultSets=true;TrustServerCertificate=True
-      - ConnectionStrings__MongoConnection=mongodb://root:rootpass@mongoDb:27017    
+      - ConnectionStrings__MongoConnection=mongodb://root:rootpass@mongoDb:27017
+      - ConnectionStrings__Redis=redis:6379,abortConnect=false
     depends_on:
       kafka:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     links:
       - sqlServer
+      - redis
       #- mongoDb
       - rabbitMq
       - kafka
@@ -59,6 +63,22 @@ services:
   #  networks: 
   #    - myapi-network
       
+  redis:
+    container_name: redis
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - myapi-network
+
   rabbitMq:
     container_name: rabbitMq
     image: rabbitmq:4.2.0-management
@@ -158,6 +178,7 @@ networks:
 volumes:
   sqldata:
   rabbitmq:
+  redisdata:
   #mongodb_data_container:
   #data01:
   #  driver: local

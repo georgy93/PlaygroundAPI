@@ -25,6 +25,14 @@ public static class ApiRoutes
         public const string CancellationTokenMap = SecretControlerBase + "/ct";
     }
 
+    public static class Orders
+    {
+        private const string OrdersControllerBase = Base + "/orders";
+
+        public const string Get = OrdersControllerBase + "/{orderId:int}";
+        public const string Create = OrdersControllerBase;
+    }
+
     public static class Identity
     {
         private const string IdentityControlerBase = Base + "/identity";

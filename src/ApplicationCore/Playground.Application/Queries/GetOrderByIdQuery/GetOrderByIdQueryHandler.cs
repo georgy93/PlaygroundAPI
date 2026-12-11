@@ -1,22 +1,41 @@
 ﻿namespace Playground.Application.Queries.GetOrderByIdQuery;
 
+using Common.Caching;
 using Common.Exceptions;
 using Domain.Entities.Aggregates.OrderAggregate;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 
 public record GetOrderByIdQuery(int OrderId) : IRequest<GetOrderByIdQueryResult>
 {
     public class GetOrderByIdQueryHandler : IRequestHandler<GetOrderByIdQuery, GetOrderByIdQueryResult>
     {
-        private readonly string _connectionString;
+        private static readonly HybridCacheEntryOptions CacheOptions = new()
+        {
+            Expiration = TimeSpan.FromMinutes(5),
+            LocalCacheExpiration = TimeSpan.FromMinutes(5)
+        };
 
-        public GetOrderByIdQueryHandler(IConfiguration config)
+        private readonly string _connectionString;
+        private readonly HybridCache _cache;
+
+        public GetOrderByIdQueryHandler(IConfiguration config, HybridCache cache)
         {
             _connectionString = config.GetConnectionString("DefaultConnection");
+            _cache = cache;
         }
 
-        public async Task<GetOrderByIdQueryResult> Handle(GetOrderByIdQuery request, CancellationToken cancellationToken)
+        public async Task<GetOrderByIdQueryResult> Handle(GetOrderByIdQuery request, CancellationToken cancellationToken) =>
+            await _cache.GetOrCreateAsync(
+                OrderCacheKeys.ById(request.OrderId),
+                (Handler: this, request.OrderId),
+                static (state, ct) => new ValueTask<GetOrderByIdQueryResult>(state.Handler.LoadOrderAsync(state.OrderId, ct)),
+                CacheOptions,
+                tags: [OrderCacheKeys.Tag],
+                cancellationToken: cancellationToken);
+
+        private async Task<GetOrderByIdQueryResult> LoadOrderAsync(int orderId, CancellationToken cancellationToken)
         {
             using var connection = new SqlConnection(_connectionString);
 
@@ -39,12 +58,12 @@ public record GetOrderByIdQuery(int OrderId) : IRequest<GetOrderByIdQueryResult>
                     oi.{nameof(OrderItem.PictureUri):raw} as {nameof(OrderitemDto.PictureUrl):raw}
                 FROM playground.Orders o
                 LEFT JOIN dbo.OrderItem oi ON o.Id = oi.OrderId
-                WHERE o.Id = {request.OrderId}");
+                WHERE o.Id = {orderId}");
 
             var result = await query.QueryAsync<dynamic>(commandTimeout: 5, cancellationToken: cancellationToken);
 
             if (!result.Any())
-                throw new RecordNotFoundException(request.OrderId);
+                throw new RecordNotFoundException(orderId);
 
             return MapOrderItems(result);
         }

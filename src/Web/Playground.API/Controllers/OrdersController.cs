@@ -7,7 +7,7 @@ public class OrdersController : BaseController
 {
     private const string GetOrderRouteName = "GetOrder";
 
-    [HttpGet("{orderId:int}", Name = GetOrderRouteName)]
+    [HttpGet(ApiRoutes.Orders.Get, Name = GetOrderRouteName)]
     [ProducesResponseType(typeof(GetOrderByIdQueryResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<GetOrderByIdQueryResult> GetOrderAsync(int orderId, CancellationToken cancellationToken)
@@ -15,7 +15,7 @@ public class OrdersController : BaseController
         return await Mediator.Send(new GetOrderByIdQuery(orderId), cancellationToken);
     }
 
-    [HttpPost]
+    [HttpPost(ApiRoutes.Orders.Create)]
     [ProducesResponseType(typeof(int), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> PlaceOrderAsync(CreateOrderCommand command, CancellationToken cancellationToken)
