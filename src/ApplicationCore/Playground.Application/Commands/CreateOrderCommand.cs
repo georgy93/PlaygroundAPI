@@ -12,6 +12,8 @@ public record CreateOrderCommand : IRequest<int>, ITransactionalCommand
 
     public string LastName { get; init; }
 
+    public string Email { get; init; }
+
     public AddressDto ShippingAddress { get; init; }
 
     public AddressDto BillingAddress { get; init; }
@@ -57,7 +59,7 @@ public record CreateOrderCommand : IRequest<int>, ITransactionalCommand
 
             await _orderingIntegrationEventService.AddAndSaveEventAsync(new OrderStartedIntegrationEvent(request.UserId));
 
-            var order = Order.New(_timeProvider, shippingAddress, billingAddress, request.UserId, fullName, request.UserName, paymentMethod);
+            var order = Order.New(_timeProvider, shippingAddress, billingAddress, request.UserId, fullName, request.UserName, request.Email, paymentMethod);
 
             foreach (var item in request.OrderItems)
             {

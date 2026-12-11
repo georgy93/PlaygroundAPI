@@ -30,7 +30,7 @@ public class OrderStatusChangedToStockConfirmedDomainEventHandler : INotificatio
         {
             OrderId = order.Id,
             OrderStatus = order.OrderStatus.Name,
-            BuyerName = buyer.FullName
+            BuyerName = buyer?.FullName.ToString()
         });
     }
 }

@@ -11,6 +11,7 @@ public class CreateOrderCommandValidator : BaseValidator<CreateOrderCommand>
         RuleFor(x => x.UserName).NotEmpty();
         RuleFor(x => x.FirstName).NotEmpty();
         RuleFor(x => x.LastName).NotEmpty();
+        RuleFor(x => x.Email).NotEmpty().EmailAddress();
 
         RuleFor(x => x.ShippingAddress).NotNull().SetValidator(new AddressDtoValidator());
         RuleFor(x => x.BillingAddress).NotNull().SetValidator(new AddressDtoValidator());

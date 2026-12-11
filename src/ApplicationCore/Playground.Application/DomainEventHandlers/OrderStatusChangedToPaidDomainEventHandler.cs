@@ -33,7 +33,7 @@ internal class OrderStatusChangedToPaidDomainEventHandler : INotificationHandler
         {
             OrderId = orderStatusChangedToPaidDomainEvent.OrderId,
             OrderStatus = order.OrderStatus.Name,
-            BuyerName = buyer.FullName.ToString(),
+            BuyerName = buyer?.FullName.ToString(),
             OrderStockItems = orderStockList
         });
     }

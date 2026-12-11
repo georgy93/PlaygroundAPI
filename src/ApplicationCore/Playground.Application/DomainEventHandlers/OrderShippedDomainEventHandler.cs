@@ -30,7 +30,7 @@ internal class OrderShippedDomainEventHandler : INotificationHandler<OrderShippe
         {
             OrderId = order.Id,
             OrderStatus = order.OrderStatus.Name,
-            BuyerName = buyer.FullName.ToString()
+            BuyerName = buyer?.FullName.ToString()
         });
     }
 }

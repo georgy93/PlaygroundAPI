@@ -34,7 +34,7 @@ public class OrderStatusChangedToAwaitingValidationDomainEventHandler : INotific
         {
             OrderId = order.Id,
             OrderStatus = order.OrderStatus.Name,
-            BuyerName = buyer.FullName.ToString(),
+            BuyerName = buyer?.FullName.ToString(),
             OrderStockItems = orderStockList
         });
     }
