@@ -63,6 +63,6 @@ internal sealed class IntegrationEventsConsumerBackgroundService(
         foreach (IIntegrationEventHandler handler in scope.ServiceProvider.GetServices(handlerType))
             await handler.Handle(integrationEvent, cancellationToken);
 
-        logger.LogDebug("Handled {EventType} {EventId}.", eventType.Name, integrationEvent.Id);
+        logger.LogIntegrationEventHandled(eventType.Name, integrationEvent.Id);
     }
 }

@@ -1,4 +1,4 @@
-﻿global using MediatR;
+﻿global using Playground.Infrastructure.Logging;
 global using System;
 global using System.Collections.Generic;
 global using System.Linq;

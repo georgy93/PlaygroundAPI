@@ -6,7 +6,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Playground.Messaging.Kafka.Serialization.Json;
 
-internal class KafkaConsumerBackgroundService : BackgroundService
+internal sealed class KafkaConsumerBackgroundService : BackgroundService
 {
     private readonly ILogger<KafkaConsumerBackgroundService> _logger;
     private readonly string _topic;
@@ -46,7 +46,7 @@ internal class KafkaConsumerBackgroundService : BackgroundService
             }
             catch (OperationCanceledException ocex)
             {
-                _logger.LogInformation(ocex, "Consumer stopped");
+                _logger.LogKafkaConsumerStopped(ocex);
             }
             finally
             {
@@ -72,7 +72,7 @@ internal class KafkaConsumerBackgroundService : BackgroundService
             }
             catch (ConsumeException consumeEx)
             {
-                _logger.LogError(consumeEx, "Consumer for topic '{Topic}'. Error: {ErrorReason}", consumeEx.ConsumerRecord.Topic, consumeEx.Error.Reason);
+                _logger.LogKafkaConsumeFailed(consumeEx, consumeEx.ConsumerRecord.Topic, consumeEx.Error.Reason);
             }
         }
     }
@@ -83,11 +83,11 @@ internal class KafkaConsumerBackgroundService : BackgroundService
         {
             var delayMs = DateTimeOffset.Now.Subtract(ping.CreatedAt).TotalSeconds;
 
-            _logger.LogInformation("Pong for {Number} after {DelayMs} ms delay", ping.Number, delayMs);
+            _logger.LogKafkaPong(ping.Number, delayMs);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error occured");
+            _logger.LogKafkaPongFailed(ex);
         }
     }
 }

@@ -4,7 +4,7 @@ using Application.Interfaces;
 using Microsoft.Extensions.Caching.Hybrid;
 using System.Text.Json;
 
-internal class ResponseCacheInMemoryService : IResponseCacheService
+internal sealed class ResponseCacheInMemoryService : IResponseCacheService
 {
     // Read-only lookup: on a miss the factory returns null and nothing is written to the cache.
     private static readonly HybridCacheEntryOptions ReadOnlyOptions = new()

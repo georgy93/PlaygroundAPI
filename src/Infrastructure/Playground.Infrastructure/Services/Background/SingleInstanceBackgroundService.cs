@@ -6,7 +6,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 /// <summary>Every <see cref="Period"/>, the instance that gets the lock runs the work; the others skip that tick.</summary>
-internal abstract class SingleInstanceBackgroundService(IServiceScopeFactory scopeFactory, ILogger logger) : BackgroundService
+internal closed class SingleInstanceBackgroundService(IServiceScopeFactory scopeFactory, ILogger logger) : BackgroundService
 {
     protected abstract string LockName { get; }
 
@@ -44,7 +44,7 @@ internal abstract class SingleInstanceBackgroundService(IServiceScopeFactory sco
             await using var lockHandle = await distributedLock.TryAcquireAsync(LockName, stoppingToken);
             if (lockHandle is null)
             {
-                logger.LogDebug("{Service}: lock {LockName} is held by another instance, skipping this run.", GetType().Name, LockName);
+                logger.LogBackgroundRunSkipped(GetType().Name, LockName);
 
                 return;
             }
@@ -57,7 +57,7 @@ internal abstract class SingleInstanceBackgroundService(IServiceScopeFactory sco
             }
             catch (OperationCanceledException) when (lockHandle.LockLost.IsCancellationRequested && !stoppingToken.IsCancellationRequested)
             {
-                logger.LogWarning("{Service}: lock {LockName} was lost during the run, which was stopped.", GetType().Name, LockName);
+                logger.LogBackgroundRunLockLost(GetType().Name, LockName);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -66,7 +66,7 @@ internal abstract class SingleInstanceBackgroundService(IServiceScopeFactory sco
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "{Service}: run failed, retrying on the next tick.", GetType().Name);
+            logger.LogBackgroundRunFailed(ex, GetType().Name);
         }
     }
 }

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 /// <summary>Deletes expired refresh tokens. Used ones are kept until they expire, because reuse detection needs them.</summary>
-internal class RefreshTokenCleanupBackgroundService(
+internal sealed class RefreshTokenCleanupBackgroundService(
     IServiceScopeFactory scopeFactory,
     IOptions<JwtSettings> jwtSettings,
     TimeProvider timeProvider,
@@ -36,6 +36,6 @@ internal class RefreshTokenCleanupBackgroundService(
         while (deleted == BatchSize);
 
         if (totalDeleted > 0)
-            logger.LogInformation("Deleted {Count} expired refresh tokens", totalDeleted);
+            logger.LogExpiredRefreshTokensDeleted(totalDeleted);
     }
 }

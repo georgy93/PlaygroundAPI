@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 using Playground.Messaging.RabbitMq.Abstract;
 
 /// <summary>Outbox relay: retries the integration events that weren't published right after their commit.</summary>
-internal class IntegrationEventsPublisherBackgroundService(IServiceScopeFactory scopeFactory, ILogger<IntegrationEventsPublisherBackgroundService> logger)
+internal sealed class IntegrationEventsPublisherBackgroundService(IServiceScopeFactory scopeFactory, ILogger<IntegrationEventsPublisherBackgroundService> logger)
     : SingleInstanceBackgroundService(scopeFactory, logger)
 {
     private const int MaxPublishAttempts = 10;
@@ -26,7 +26,7 @@ internal class IntegrationEventsPublisherBackgroundService(IServiceScopeFactory 
 
         if (!await rabbitMqConnection.TryConnectAsync(cancellationToken) || rabbitMqConnection.IsBlocked)
         {
-            logger.LogDebug("RabbitMQ is unavailable; outbox relay skipped this run.");
+            logger.LogOutboxRelaySkipped();
             return;
         }
 

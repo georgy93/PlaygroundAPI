@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Playground.Messaging.Kafka.Serialization.Json;
 
-internal class KafkaProducerBackgroundService : SingleInstanceBackgroundService
+internal sealed class KafkaProducerBackgroundService : SingleInstanceBackgroundService
 {
     private const string Topic = "ping-pong";
 
@@ -27,7 +27,7 @@ internal class KafkaProducerBackgroundService : SingleInstanceBackgroundService
 
         _producer = new ProducerBuilder<Null, Ping>(cfg)
             .SetValueSerializer(new JsonMessageSerializer<Ping>())
-            .SetErrorHandler((_, error) => logger.LogError("Kafka producer error: {Reason}", error.Reason))
+            .SetErrorHandler((_, error) => logger.LogKafkaProducerError(error.Reason))
             .Build();
     }
 
