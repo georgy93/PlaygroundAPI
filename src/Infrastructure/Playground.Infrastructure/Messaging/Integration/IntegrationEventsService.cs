@@ -1,6 +1,7 @@
 ﻿namespace Playground.Infrastructure.Messaging.Integration;
 
 using Application.Common.Integration;
+using Application.Common.Metrics;
 using Microsoft.Extensions.Logging;
 using Playground.Messaging.RabbitMq.Abstract;
 using System.Text.Json;
@@ -41,10 +42,14 @@ internal class IntegrationEventsService : IIntegrationEventsService
 
             await _integrationEventLogService.MarkEventAsPublishedAsync(integrationEvent.Id);
 
+            RecordPublished(eventType, error: null);
+
             _logger.LogInformation("Published integration event {EventId} ({EventType}).", integrationEvent.Id, eventType.Name);
         }
         catch (Exception ex)
         {
+            RecordPublished(eventType, ex);
+
             _logger.LogError(ex, "Publishing integration event {EventId} ({EventType}) failed. The outbox job will retry it.", integrationEvent.Id, eventType.Name);
 
             await TryMarkEventAsFailedAsync(integrationEvent.Id);
@@ -78,5 +83,13 @@ internal class IntegrationEventsService : IIntegrationEventsService
         {
             _logger.LogError(ex, "Could not mark integration event {EventId} as failed.", eventId);
         }
+    }
+
+    private static void RecordPublished(Type eventType, Exception error)
+    {
+        var tags = PlaygroundMetrics.Outcome(error);
+        tags.Add("event", eventType.Name);
+
+        PlaygroundMetrics.IntegrationEventsPublished.Add(1, tags);
     }
 }

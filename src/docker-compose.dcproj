@@ -5,7 +5,7 @@
     <DockerTargetOS>Linux</DockerTargetOS>
     <ProjectGuid>09bc51e5-e5af-42ac-8020-b65973dcdb17</ProjectGuid>
     <DockerLaunchAction>LaunchBrowser</DockerLaunchAction>
-    <DockerServiceUrl>{Scheme}://localhost:{ServicePort}</DockerServiceUrl>
+    <DockerServiceUrl>{Scheme}://localhost:{ServicePort}/swagger</DockerServiceUrl>
     <DockerServiceName>playground.api</DockerServiceName>
   </PropertyGroup>
   <ItemGroup>
@@ -15,4 +15,7 @@
     <None Include="docker-compose.yml" />
     <None Include=".dockerignore" />
   </ItemGroup>
+  <Target Name="OpenObservabilityDashboards" AfterTargets="DockerPrepareForLaunch" Condition="Exists('$(DockerIntermediateOutputPath)\launch.sem')">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\observability\open-dashboards.ps1&quot;" />
+  </Target>
 </Project>

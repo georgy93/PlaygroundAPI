@@ -18,6 +18,8 @@ services:
       - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=PlaygroundDB;User Id=sa; Password=1234!qwerty;MultipleActiveResultSets=true;TrustServerCertificate=True
       - ConnectionStrings__MongoConnection=mongodb://root:rootpass@mongoDb:27017
       - ConnectionStrings__Redis=redis:6379,abortConnect=false
+      - ElasticConfiguration__Uri=http://elasticsearch:9200
+      - OpenTelemetrySettings__OtlpMetricsEndpoint=http://prometheus:9090/api/v1/otlp/v1/metrics
     depends_on:
       kafka:
         condition: service_healthy
@@ -25,6 +27,8 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+      elasticsearch:
+        condition: service_healthy
     links:
       - sqlServer
       - redis
@@ -32,10 +36,8 @@ services:
       - rabbitMq
       - kafka
       - mailpit
-      #- elasticsearch
     networks: 
       - myapi-network
-      #- elastic
 
   # to connecto through SQL Server Management tool type 'localhost' for server name and 'SA' and the SA_PASSWORD value to login
   # https://github.com/lkurzyniec/netcore-boilerplate init db example
@@ -150,49 +152,100 @@ services:
     networks: 
       - myapi-network
 
-  #elasticsearch:
-  #  image: docker.elastic.co/elasticsearch/elasticsearch:7.13.0
-  #  container_name: elasticsearch
-  #  environment:
-  #    - node.name=elasticsearch
-  #    - cluster.name=es-docker-cluster
-  #    - cluster.initial_master_nodes=es01
-  #    - bootstrap.memory_lock=true
-  #    - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
-  #  ulimits:
-  #    memlock:
-  #      soft: -1
-  #      hard: -1
-  #  volumes:
-  #    - data01:/usr/share/elasticsearch/data
-  #  ports:
-  #    - 9200:9200
-  #  networks:
-  #    - myapi-network
-  #    - elastic
+  # Logs UI: http://localhost:5601
+  elasticsearch:
+    container_name: elasticsearch
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - cluster.routing.allocation.disk.threshold_enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearchdata:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+    networks:
+      - myapi-network
 
-  #kibana:
-  #  image: docker.elastic.co/kibana/kibana:7.13.0
-  #  container_name: kibana
-  #  ports:
-  #    - 5601:5601
-  #  environment:
-  #    ELASTICSEARCH_URL: http://elasticsearch:9200
-  #    ELASTICSEARCH_HOSTS: http://elasticsearch:9200
-  #  depends_on:
-  #    - elasticsearch 
-  #  networks:
-  #    - elastic
+  kibana:
+    container_name: kibana
+    image: docker.elastic.co/kibana/kibana:9.5.7
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:5601/api/status || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+    networks:
+      - myapi-network
+
+  # One-shot: creates the logs data view and makes it the default in Discover.
+  kibana-setup:
+    container_name: kibana-setup
+    image: curlimages/curl:8.24.0
+    depends_on:
+      kibana:
+        condition: service_healthy
+    command: >
+      -fsS -X POST http://kibana:5601/api/data_views/data_view -H "kbn-xsrf: true" -H "Content-Type: application/json"
+      -d '{"data_view":{"id":"playground-logs","name":"Playground logs","title":"logs-playground-*","timeFieldName":"@timestamp"},"override":true}'
+      --next -fsS -X POST http://kibana:5601/api/data_views/default -H "kbn-xsrf: true" -H "Content-Type: application/json"
+      -d '{"data_view_id":"playground-logs","force":true}'
+    networks:
+      - myapi-network
+
+  prometheus:
+    container_name: prometheus
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-otlp-receiver
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheusdata:/prometheus
+    networks:
+      - myapi-network
+
+  # Metrics UI: http://localhost:3000
+  grafana:
+    container_name: grafana
+    image: grafana/grafana:13.3.3
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_AUTH_DISABLE_LOGIN_FORM=true
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/dashboards/playground-api.json
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/etc/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    networks:
+      - myapi-network
 
 networks:
   myapi-network:
-  #elastic:
-  #  driver: bridge
 
 volumes:
   sqldata:
   rabbitmq:
   redisdata:
   #mongodb_data_container:
-  #data01:
-  #  driver: local
+  elasticsearchdata:
+  prometheusdata:

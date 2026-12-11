@@ -10,6 +10,7 @@ using Identity;
 using Identity.Services;
 using Messaging.Integration;
 using Messaging.Rest.DelegatingHandlers;
+using Observability;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
@@ -44,6 +45,7 @@ public static class DependencyInjection
             .AddCustomAuthorization()
             .AddServices()
             .AddEmail(configuration)
+            .AddMetrics(configuration)
             .AddBackgroundServices()
             .AddGateways()
             .AddKafkaMessaging()

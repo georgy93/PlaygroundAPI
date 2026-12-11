@@ -14,6 +14,7 @@ public static class DependencyInjection
                 .AddMediatR(cfg =>
                 {
                     cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly); // or cfg.RegisterServicesFromAssemblyContaining(typeof(DependencyInjection));
+                    cfg.AddOpenBehavior(typeof(MetricsBehavior<,>));
                     cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
                 })
                 .AddIntegrationEventHandler<OrderStatusChangedIntegrationEvent, OrderStatusChangedIntegrationEventHandler>();

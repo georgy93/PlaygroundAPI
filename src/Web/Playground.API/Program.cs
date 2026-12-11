@@ -1,5 +1,8 @@
 namespace Playground.API;
 
+using Elastic.Ingest.Elasticsearch;
+using Elastic.Ingest.Elasticsearch.DataStreams;
+using Elastic.Serilog.Sinks;
 using Persistence.EntityFramework;
 using Persistence.EntityFramework.Extensions;
 using Serilog;
@@ -52,19 +55,27 @@ public static class Program
 
     // https://www.humankode.com/asp-net-core/logging-with-elasticsearch-kibana-asp-net-core-and-docker
     // https://www.youtube.com/watch?v=0acSdHJfk64&ab_channel=NickChapsas
-    private static void InitLogger(IConfiguration configuration) => Log.Logger = new LoggerConfiguration()
-        .Enrich.FromLogContext()
-        .Enrich.WithMachineName()
-        .Enrich.WithProperty("Environment", Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"))
-        //.WriteTo.Elasticsearch(new ElasticsearchSinkOptions(new Uri(configuration["ElasticConfiguration:Uri"])) // e.g. "http://localhost:9200"
-        //{
-        //    AutoRegisterTemplate = true,
-        //    IndexFormat = $"{Assembly.GetExecutingAssembly().GetName().Name.ToLower().Replace(".", "-")}-{Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")?.ToLower().Replace(".", "-")}-{DateTime.UtcNow:yyyy-MM}",
-        //    NumberOfReplicas = 1,
-        //    NumberOfShards = 2,
-        //})
-        .ReadFrom.Configuration(configuration)
-        .CreateLogger();
+    private static void InitLogger(IConfiguration configuration)
+    {
+        var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+
+        var loggerConfiguration = new LoggerConfiguration()
+            .Enrich.FromLogContext()
+            .Enrich.WithMachineName()
+            .Enrich.WithProperty("Environment", environment)
+            .ReadFrom.Configuration(configuration);
+
+        if (configuration["ElasticConfiguration:Uri"] is { Length: > 0 } elasticsearchUri)
+        {
+            loggerConfiguration.WriteTo.Elasticsearch([new Uri(elasticsearchUri)], options =>
+            {
+                options.DataStream = new DataStreamName("logs", "playground", (environment ?? "default").ToLowerInvariant());
+                options.BootstrapMethod = BootstrapMethod.Silent;
+            }, useSniffing: false);
+        }
+
+        Log.Logger = loggerConfiguration.CreateLogger();
+    }
 
     private static readonly EventHandler<UnobservedTaskExceptionEventArgs> OnUnobservedTaskException = (obj, eventArgs) =>
     {
