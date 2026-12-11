@@ -1,59 +1,54 @@
 ﻿namespace Playground.Infrastructure.Messaging.Integration;
 
 using Application.Common.Integration;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.Logging;
-using Polly;
-using Polly.Retry;
-using RabbitMQ.Client;
+using Playground.Messaging.RabbitMq.Abstract;
+using System.Text.Json;
 
 internal class IntegrationEventsService : IIntegrationEventsService
 {
     private readonly ILogger<IntegrationEventsService> _logger;
     private readonly IIntegrationEventLogService _integrationEventLogService;
+    private readonly IRabbitMqPublisher _publisher;
 
     private volatile bool _isDisposed;
 
-    public IntegrationEventsService(ILogger<IntegrationEventsService> logger, IIntegrationEventLogService integrationEventLogService)
+    public IntegrationEventsService(ILogger<IntegrationEventsService> logger, IIntegrationEventLogService integrationEventLogService, IRabbitMqPublisher publisher)
     {
         _logger = logger;
         _integrationEventLogService = integrationEventLogService;
+        _publisher = publisher;
     }
 
-    public async Task PublishThroughEventBusAsync(IntegrationEvent integrationEvent)
+    public async Task PublishThroughEventBusAsync(IntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
     {
-        const int retryCount = 2;
+        var eventType = integrationEvent.GetType();
 
         try
         {
-            var policy = CreateRetryPolicy(retryCount);
-
+            // InProgress first: if the process dies mid-publish, the outbox job finds the event stuck InProgress and retries it.
             await _integrationEventLogService.MarkEventAsInProgressAsync(integrationEvent.Id);
 
-            await policy.ExecuteAsync(async () =>
-            {
-                //IChannel channel; // get this from rabit mq;
-                //var properties = channel.b();
-                //properties.DeliveryMode = 2; // persistent
+            // Runtime type: with the static type (IntegrationEvent) only the base properties would be serialized.
+            var body = JsonSerializer.SerializeToUtf8Bytes(integrationEvent, eventType);
 
-                _logger.LogTrace("Publishing event to RabbitMQ: {Id}", integrationEvent.Id);
-
-                await Task.Delay(1);
-                //await channel.BasicPublishAsync(
-                //    exchange: BROKER_NAME,
-                //    routingKey: eventName,
-                //    mandatory: true,
-                //    basicProperties: properties,
-                //    body: body);
-            });
+            // Completes once the broker has confirmed the message. Message id = event id, so consumers can drop duplicates.
+            await _publisher.PublishAsync(
+                routingKey: eventType.Name,
+                body,
+                messageId: integrationEvent.Id.ToString(),
+                messageType: eventType.Name,
+                cancellationToken);
 
             await _integrationEventLogService.MarkEventAsPublishedAsync(integrationEvent.Id);
+
+            _logger.LogInformation("Published integration event {EventId} ({EventType}).", integrationEvent.Id, eventType.Name);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "ERROR Publishing integration event: {Id} - ({IntegrationEvent})", integrationEvent.Id, integrationEvent);
+            _logger.LogError(ex, "Publishing integration event {EventId} ({EventType}) failed. The outbox job will retry it.", integrationEvent.Id, eventType.Name);
 
-            await _integrationEventLogService.MarkEventAsFailedAsync(integrationEvent.Id);
+            await TryMarkEventAsFailedAsync(integrationEvent.Id);
         }
     }
 
@@ -70,13 +65,19 @@ internal class IntegrationEventsService : IIntegrationEventsService
         if (_isDisposed)
             return;
 
-        if (disposing)
-        { }
-
         _isDisposed = true;
     }
 
-    private static AsyncRetryPolicy CreateRetryPolicy(int retryCount) => Policy
-        .Handle<Exception>()
-        .WaitAndRetryAsync(retryCount, retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt)));
+    // If even this fails (database down), the event stays InProgress/NotPublished and the outbox job picks it up as stale.
+    private async Task TryMarkEventAsFailedAsync(Guid eventId)
+    {
+        try
+        {
+            await _integrationEventLogService.MarkEventAsFailedAsync(eventId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not mark integration event {EventId} as failed.", eventId);
+        }
+    }
 }

@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.Commands;
 
-public record CancelOrderCommand(int OrderNumber) : IRequest
+public record CancelOrderCommand(int OrderNumber) : IRequest, ITransactionalCommand
 {
     internal class CancelOrderCommandHandler : IRequestHandler<CancelOrderCommand>
     {

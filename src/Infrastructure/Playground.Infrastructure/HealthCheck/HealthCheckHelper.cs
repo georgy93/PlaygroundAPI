@@ -13,7 +13,7 @@ public static class HealthCheckHelper
             Status = x.Value.Status.ToString(),
             Description = x.Value.Description,
             Duration = x.Value.Duration,
-            Error = x.Value.Exception
+            Error = x.Value.Exception?.Message
         }),
         TotalDuration = report.TotalDuration
     };

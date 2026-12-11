@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.Commands;
 
-public record ShipOrderCommand(int OrderNumber) : IRequest
+public record ShipOrderCommand(int OrderNumber) : IRequest, ITransactionalCommand
 {
     internal class ShipOrderCommandHandler : IRequestHandler<ShipOrderCommand>
     {

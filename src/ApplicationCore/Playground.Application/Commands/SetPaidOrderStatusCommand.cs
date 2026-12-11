@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.Commands;
 
-public record SetPaidOrderStatusCommand(int OrderNumber) : IRequest
+public record SetPaidOrderStatusCommand(int OrderNumber) : IRequest, ITransactionalCommand
 {
     internal class SetPaidOrderStatusCommandHandler : IRequestHandler<SetPaidOrderStatusCommand>
     {

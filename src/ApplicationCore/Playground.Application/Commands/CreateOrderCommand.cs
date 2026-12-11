@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.Commands;
 
-public record CreateOrderCommand : IRequest<int>
+public record CreateOrderCommand : IRequest<int>, ITransactionalCommand
 {
     public long UserId { get; init; }
 

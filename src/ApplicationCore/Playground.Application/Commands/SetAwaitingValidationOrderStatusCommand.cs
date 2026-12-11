@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.Commands;
 
-public record SetAwaitingValidationOrderStatusCommand(int OrderNumber) : IRequest
+public record SetAwaitingValidationOrderStatusCommand(int OrderNumber) : IRequest, ITransactionalCommand
 {
     internal class SetAwaitingValidationOrderStatusCommandHandler : IRequestHandler<SetAwaitingValidationOrderStatusCommand>
     {

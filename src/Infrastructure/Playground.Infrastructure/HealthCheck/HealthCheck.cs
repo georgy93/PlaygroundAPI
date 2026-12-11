@@ -10,5 +10,5 @@ public record HealthCheck
 
     public TimeSpan Duration { get; init; }
 
-    public Exception Error { get; init; }
+    public string Error { get; init; }
 }

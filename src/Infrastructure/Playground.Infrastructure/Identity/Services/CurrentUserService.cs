@@ -5,10 +5,5 @@ using Microsoft.AspNetCore.Http;
 
 internal class CurrentUserService(IHttpContextAccessor httpContextAccessor) : ICurrentUserService
 {
-    public string UserId { get; } = httpContextAccessor
-        .HttpContext?
-        .User?
-        .Claims?
-        .Single(c => c.Type == "id")?
-        .Value ?? string.Empty;
+    public string UserId => httpContextAccessor.HttpContext?.User?.FindFirst("id")?.Value ?? string.Empty;
 }

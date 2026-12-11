@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.Commands;
 
-public record SetStockRejectedOrderStatusCommand : IRequest
+public record SetStockRejectedOrderStatusCommand : IRequest, ITransactionalCommand
 {
     public int OrderNumber { get; init; }
 

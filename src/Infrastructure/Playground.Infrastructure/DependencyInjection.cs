@@ -148,7 +148,6 @@ public static class DependencyInjection
 
         private IServiceCollection AddServices() => services
             .AddSingleton<IResponseCacheService, ResponseCacheInMemoryService>()
-            .AddSingleton<IOrderingIntegrationEventService, OrderingIntegrationEventService>()
             .AddSingleton<TimeProvider>(TimeProvider.System)
             
             .AddScoped<ICurrentUserService, CurrentUserService>();

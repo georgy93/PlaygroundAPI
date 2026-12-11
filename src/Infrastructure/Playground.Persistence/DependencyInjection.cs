@@ -2,11 +2,13 @@
 
 using Application.Common;
 using Application.Common.Integration;
+using Application.Services;
 using Domain.Entities.Aggregates.BuyerAggregate;
 using Domain.Entities.Aggregates.OrderAggregate;
 using EntityFramework;
 using EntityFramework.Repositories;
 using EntityFramework.Services;
+using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -66,6 +68,9 @@ public static class DependencyInjection
 
             return services
                 .AddScoped<IIntegrationEventLogService, IntegrationEventLogService>()
+                .AddScoped<IOrderingIntegrationEventService, OrderingIntegrationEventService>()
+                // After AddApplication's ValidationBehavior (behaviors run in registration order): validate, then open the transaction.
+                .AddTransient(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>))
                 .AddScoped<AuditableEntitiesInterceptor>()
                 .AddScoped<ValidateEntitiesStateInterceptor>()
                 .AddScoped<IncreaseAggregatesVersionInterceptor>()
