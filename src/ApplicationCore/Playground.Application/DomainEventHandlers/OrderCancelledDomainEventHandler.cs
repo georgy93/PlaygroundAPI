@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.DomainEventHandlers;
 
-internal class OrderCancelledDomainEventHandler : INotificationHandler<OrderCancelledDomainEvent>
+internal sealed class OrderCancelledDomainEventHandler : INotificationHandler<OrderCancelledDomainEvent>
 {
     private readonly IOrderRepository _orderRepository;
     private readonly ILogger<OrderCancelledDomainEventHandler> _logger;
@@ -20,8 +20,7 @@ internal class OrderCancelledDomainEventHandler : INotificationHandler<OrderCanc
 
     public async Task Handle(OrderCancelledDomainEvent orderCancelledDomainEvent, CancellationToken cancellationToken)
     {
-        _logger.LogTrace("Order with Id: {OrderId} has been successfully updated to status {Status}.",
-            orderCancelledDomainEvent.Order.Id, OrderStatus.Cancelled.Name);
+        _logger.LogOrderStatusUpdated(orderCancelledDomainEvent.Order.Id, OrderStatus.Cancelled.Name);
 
         var order = await _orderRepository.LoadAsync(orderCancelledDomainEvent.Order.Id, CancellationToken.None);
         var buyer = await _buyerRepository.LoadAsync(order.BuyerId, CancellationToken.None);

@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.DomainEventHandlers;
 
-public class UpdateOrderWhenBuyerAndPaymentMethodVerifiedDomainEventHandler : INotificationHandler<BuyerAndPaymentMethodVerifiedDomainEvent>
+internal sealed class UpdateOrderWhenBuyerAndPaymentMethodVerifiedDomainEventHandler : INotificationHandler<BuyerAndPaymentMethodVerifiedDomainEvent>
 {
     private readonly IOrderRepository _orderRepository;
     private readonly ILogger<UpdateOrderWhenBuyerAndPaymentMethodVerifiedDomainEventHandler> _logger;
@@ -17,7 +17,6 @@ public class UpdateOrderWhenBuyerAndPaymentMethodVerifiedDomainEventHandler : IN
 
         orderToUpdate.SetBuyerAndPaymentMethod(buyerPaymentMethodVerifiedEvent.Buyer.Id, buyerPaymentMethodVerifiedEvent.Payment.Id);
 
-        _logger.LogInformation("Order with Id: {OrderId} has been successfully updated with a payment method {PaymentMethod} ({Id})",
-            buyerPaymentMethodVerifiedEvent.OrderId, nameof(buyerPaymentMethodVerifiedEvent.Payment), buyerPaymentMethodVerifiedEvent.Payment.Id);
+        _logger.LogOrderPaymentMethodUpdated(buyerPaymentMethodVerifiedEvent.OrderId, buyerPaymentMethodVerifiedEvent.Payment.Id);
     }
 }

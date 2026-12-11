@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.Common.Dtos;
 
-public record OrderItemDto
+public sealed record OrderItemDto
 {
     public int ProductId { get; init; }
 

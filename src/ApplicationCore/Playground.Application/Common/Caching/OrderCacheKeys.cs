@@ -1,6 +1,6 @@
 namespace Playground.Application.Common.Caching;
 
-public static class OrderCacheKeys
+internal static class OrderCacheKeys
 {
     public const string Tag = "orders";
 

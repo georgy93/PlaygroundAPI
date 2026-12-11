@@ -2,7 +2,7 @@
 
 using System.Text.Json;
 
-public class IntegrationEventLogEntry
+public sealed class IntegrationEventLogEntry
 {
     private IntegrationEventLogEntry() { }
 

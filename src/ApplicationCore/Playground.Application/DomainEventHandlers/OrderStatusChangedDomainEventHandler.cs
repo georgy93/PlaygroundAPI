@@ -1,6 +1,6 @@
 namespace Playground.Application.DomainEventHandlers;
 
-internal class OrderStatusChangedDomainEventHandler(IOrderingIntegrationEventService orderingIntegrationEventService)
+internal sealed class OrderStatusChangedDomainEventHandler(IOrderingIntegrationEventService orderingIntegrationEventService)
     : INotificationHandler<OrderStatusChangedDomainEvent>
 {
     public async Task Handle(OrderStatusChangedDomainEvent notification, CancellationToken cancellationToken)

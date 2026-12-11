@@ -3,7 +3,7 @@ namespace Playground.Application.DomainEventHandlers;
 using Common.Caching;
 using Microsoft.Extensions.Caching.Hybrid;
 
-internal class OrderChangedDomainEventHandler : INotificationHandler<OrderChangedDomainEvent>
+internal sealed class OrderChangedDomainEventHandler : INotificationHandler<OrderChangedDomainEvent>
 {
     private readonly HybridCache _cache;
     private readonly ILogger<OrderChangedDomainEventHandler> _logger;
@@ -20,6 +20,6 @@ internal class OrderChangedDomainEventHandler : INotificationHandler<OrderChange
 
         await _cache.RemoveAsync(OrderCacheKeys.ById(orderId), cancellationToken);
 
-        _logger.LogDebug("Evicted order {OrderId} from cache.", orderId);
+        _logger.LogOrderEvictedFromCache(orderId);
     }
 }

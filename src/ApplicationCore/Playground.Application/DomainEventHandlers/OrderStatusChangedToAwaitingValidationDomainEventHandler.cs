@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.DomainEventHandlers;
 
-public class OrderStatusChangedToAwaitingValidationDomainEventHandler : INotificationHandler<OrderStatusChangedToAwaitingValidationDomainEvent>
+internal sealed class OrderStatusChangedToAwaitingValidationDomainEventHandler : INotificationHandler<OrderStatusChangedToAwaitingValidationDomainEvent>
 {
     private readonly IOrderRepository _orderRepository;
     private readonly ILogger<OrderStatusChangedToAwaitingValidationDomainEventHandler> _logger;
@@ -20,8 +20,7 @@ public class OrderStatusChangedToAwaitingValidationDomainEventHandler : INotific
 
     public async Task Handle(OrderStatusChangedToAwaitingValidationDomainEvent orderStatusChangedToAwaitingValidationDomainEvent, CancellationToken cancellationToken)
     {
-        _logger.LogTrace("Order with Id: {OrderId} has been successfully updated to status {Status}.",
-                orderStatusChangedToAwaitingValidationDomainEvent.OrderId, OrderStatus.AwaitingValidation.Name);
+        _logger.LogOrderStatusUpdated(orderStatusChangedToAwaitingValidationDomainEvent.OrderId, OrderStatus.AwaitingValidation.Name);
 
         var order = await _orderRepository.LoadAsync(orderStatusChangedToAwaitingValidationDomainEvent.OrderId, CancellationToken.None);
         var buyer = await _buyerRepository.LoadAsync(order.BuyerId, CancellationToken.None);

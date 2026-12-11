@@ -7,7 +7,7 @@ public sealed record IntegrationEventSubscription(Type EventType)
     public string EventName => EventType.Name;
 }
 
-public static class IntegrationEventSubscriptionExtensions
+internal static class IntegrationEventSubscriptionExtensions
 {
     extension(IServiceCollection services)
     {

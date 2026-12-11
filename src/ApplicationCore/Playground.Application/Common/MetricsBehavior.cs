@@ -3,7 +3,7 @@ namespace Playground.Application.Common;
 using Metrics;
 using System.Diagnostics;
 
-public class MetricsBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+internal sealed class MetricsBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : class
 {
     private static readonly string RequestName = typeof(TRequest).Name;

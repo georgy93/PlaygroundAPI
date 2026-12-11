@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.Common.Dtos;
 
-public record AddressDto
+public sealed record AddressDto
 {
     public string City { get; init; }
 

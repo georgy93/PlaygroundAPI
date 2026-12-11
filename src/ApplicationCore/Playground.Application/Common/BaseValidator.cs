@@ -1,6 +1,6 @@
-﻿namespace Playground.FluentValidations;
+﻿namespace Playground.Application.Common;
 
 using FluentValidation;
 
-public abstract class BaseValidator<TModel> : AbstractValidator<TModel>
+public closed class BaseValidator<TModel> : AbstractValidator<TModel>
 { }

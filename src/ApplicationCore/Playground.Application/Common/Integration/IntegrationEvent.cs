@@ -2,7 +2,7 @@
 
 using System.Text.Json.Serialization;
 
-public record IntegrationEvent
+public closed record IntegrationEvent
 {
     public IntegrationEvent()
     {

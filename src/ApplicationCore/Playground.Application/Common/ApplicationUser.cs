@@ -7,10 +7,10 @@ using System;
 
 // TODO: No value objects here
 // Imagine this is handled in another MS and we are reading information from token in this MS
-public class ApplicationUser : IdentityUser
+public sealed class ApplicationUser : IdentityUser
 {
     // ef wants default constructor or one that accpets values for all parameters. The access modifier is not important
-    protected ApplicationUser() { }
+    private ApplicationUser() { }
 
     public ApplicationUser(UserId userId, Email email)
     {
