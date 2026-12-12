@@ -1,13 +1,13 @@
 ﻿namespace Playground.API;
 
-using Behavior.Filters;
 using Behavior.Middlewares;
 using Behavior.Settings;
 using FluentValidation;
-using System.Text.Json.Serialization;
+using Infrastructure.RateLimiting;
+using Microsoft.Net.Http.Headers;
+using Playground.Application.Common;
 using Swagger;
 using System.Text.Json;
-using Playground.Application.Common;
 
 public static class DependencyInjection
 {
@@ -51,6 +51,7 @@ public static class DependencyInjection
                              .AllowAnyOrigin()
                              .AllowAnyMethod()
                              .AllowAnyHeader()
+                             .WithExposedHeaders(RateLimitHeaders.Policy, RateLimitHeaders.RateLimit, HeaderNames.RetryAfter)
                          //.AllowCredentials(); // causes exception
                          );
                  });

@@ -12,8 +12,10 @@ using Application.Features.Orders.SetStockRejected;
 using Application.Features.Orders.Ship;
 using Application.Features.Orders.GetById;
 using Behavior.Routing;
+using Infrastructure.RateLimiting;
 using MediatR;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Collections.Generic;
 
 public class OrdersController : BaseController
@@ -28,14 +30,18 @@ public class OrdersController : BaseController
     /// <c>search</c> matches the order number, buyer email, shipping address or a product name; <c>status</c> is a status name such as <c>Awaiting Validation</c>.
     /// </remarks>
     [HttpQuery(ApiRoutes.Orders.GetAll)]
+    [EnableRateLimiting(RateLimitPolicies.OrdersRead)]
     [ProducesResponseType(typeof(PagedResult<GetOrdersQueryResult>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<PagedResult<GetOrdersQueryResult>> GetOrdersAsync([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] GetOrdersQuery query, CancellationToken cancellationToken)
         => await Mediator.Send(query ?? new GetOrdersQuery(), cancellationToken);
 
     [HttpGet(ApiRoutes.Orders.Get, Name = GetOrderRouteName)]
+    [EnableRateLimiting(RateLimitPolicies.OrdersRead)]
     [ProducesResponseType(typeof(GetOrderByIdQueryResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<GetOrderByIdQueryResult> GetOrderAsync(int orderId, CancellationToken cancellationToken)
         => await Mediator.Send(new GetOrderByIdQuery(orderId), cancellationToken);
 

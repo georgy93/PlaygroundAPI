@@ -3,10 +3,14 @@ namespace Playground.IntegrationTests;
 using API;
 using Application.Features.Orders.CreateDraft;
 using Application.Features.Orders.GetAll;
+using Infrastructure.RateLimiting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Xunit;
 using JsonContent = System.Net.Http.Json.JsonContent;
@@ -135,6 +139,67 @@ public class OrdersControllerTests : IntegrationTest
 
         // Assert
         Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Reading_Orders_Returns_The_Rate_Limit_Headers()
+    {
+        // Arrange
+        await AuthenticateAsync(TestCancellationToken);
+        var (permitLimit, windowSeconds) = GetOrdersReadLimit();
+
+        // Act
+        var first = await QueryOrdersAsync(InvalidQuery);
+        var second = await QueryOrdersAsync(InvalidQuery);
+
+        // Assert
+        Assert.Equal($"\"{RateLimitPolicies.OrdersRead}\";q={permitLimit};w={windowSeconds}", Assert.Single(first.Headers.GetValues(RateLimitHeaders.Policy)));
+        Assert.Equal(permitLimit - 1, ParseRateLimit(first).Available);
+        Assert.Equal(permitLimit - 2, ParseRateLimit(second).Available);
+        Assert.InRange(ParseRateLimit(second).WindowSeconds, 1, windowSeconds);
+    }
+
+    [Fact]
+    public async Task Reading_Orders_Too_Often_Returns_TooManyRequests_For_That_User_Only()
+    {
+        // Arrange
+        await AuthenticateAsync(TestCancellationToken);
+        var (permitLimit, _) = GetOrdersReadLimit();
+
+        for (var i = 0; i < permitLimit; i++)
+            Assert.Equal(HttpStatusCode.BadRequest, (await QueryOrdersAsync(InvalidQuery)).StatusCode);
+
+        // Act
+        var rejected = await QueryOrdersAsync(InvalidQuery);
+        var rejectedGet = await TestClient.GetAsync(OrderRoute(ApiRoutes.Orders.Get, 1), TestCancellationToken);
+        await AuthenticateAsync(TestCancellationToken);
+        var otherUser = await QueryOrdersAsync(InvalidQuery);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
+        Assert.Equal(0, ParseRateLimit(rejected).Available);
+        var retryAfterSeconds = (long)rejected.Headers.RetryAfter.Delta.Value.TotalSeconds;
+        Assert.InRange(ParseRateLimit(rejected).WindowSeconds, retryAfterSeconds - 1, retryAfterSeconds);
+        Assert.Equal(HttpStatusCode.TooManyRequests, rejectedGet.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, otherUser.StatusCode);
+    }
+
+    // Invalid on purpose: validation answers it before the database, which these tests don't have.
+    private static GetOrdersQuery InvalidQuery => new() { PageSize = 0 };
+
+    private (int PermitLimit, long WindowSeconds) GetOrdersReadLimit()
+    {
+        var configuration = WebApplicationFactory.Services.GetRequiredService<IConfiguration>();
+
+        return (configuration.GetValue<int>("RateLimiting:OrdersRead:PermitLimit"), (long)configuration.GetValue<TimeSpan>("RateLimiting:OrdersRead:Window").TotalSeconds);
+    }
+
+    private static (long Available, long WindowSeconds) ParseRateLimit(HttpResponseMessage response)
+    {
+        var match = Regex.Match(Assert.Single(response.Headers.GetValues(RateLimitHeaders.RateLimit)), $"^\"{RateLimitPolicies.OrdersRead}\";a=(\\d+);w=(\\d+)$");
+        Assert.True(match.Success);
+
+        return (long.Parse(match.Groups[1].Value), long.Parse(match.Groups[2].Value));
     }
 
     private async Task<HttpResponseMessage> QueryOrdersAsync(GetOrdersQuery query)

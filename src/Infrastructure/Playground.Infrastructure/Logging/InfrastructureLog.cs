@@ -49,6 +49,9 @@ internal static partial class InfrastructureLog
     [LoggerMessage(LogLevel.Warning, "Distributed lock {LockName} was lost. Signalling the holder to stop.")]
     public static partial void LogLockLost(this ILogger logger, string lockName);
 
+    [LoggerMessage(LogLevel.Warning, "The rate limiting store is unavailable; requests are let through until it is back.")]
+    public static partial void LogRateLimitStoreUnavailable(this ILogger logger, Exception exception);
+
     [LoggerMessage(LogLevel.Error, "Outgoing HTTP request failed: {Request}")]
     public static partial void LogOutgoingRequestFailed(this ILogger logger, Exception exception, string request);
 

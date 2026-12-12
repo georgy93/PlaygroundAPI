@@ -14,6 +14,7 @@ internal static class ObservabilityExtensions
         "Microsoft.AspNetCore.Hosting",
         "Microsoft.AspNetCore.Server.Kestrel",
         "Microsoft.AspNetCore.Diagnostics",
+        "Microsoft.AspNetCore.RateLimiting",
         "Microsoft.EntityFrameworkCore",
         "System.Net.Http",
         "System.Runtime"

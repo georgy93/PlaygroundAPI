@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Infrastructure.Identity.Services;
 using Persistence.EntityFramework;
+using System.Collections.Generic;
 
 public class CustomWebApplicationFactory : WebApplicationFactory<Startup>
 {
@@ -39,5 +40,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Startup>
         .ConfigureAppConfiguration((hostingContext, config) =>
         {
             config.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+            config.AddInMemoryCollection(new Dictionary<string, string>
+            {
+                ["RateLimiting:Store"] = "InMemory"
+            });
         });
 }

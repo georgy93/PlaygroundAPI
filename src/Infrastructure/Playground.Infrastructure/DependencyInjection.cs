@@ -11,6 +11,7 @@ using Identity.Services;
 using Messaging.Integration;
 using Messaging.Rest.DelegatingHandlers;
 using Observability;
+using RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
@@ -43,6 +44,7 @@ public static class DependencyInjection
             .AddDistributedLocking(configuration)
             .AddCustomAuthentication(configuration)
             .AddCustomAuthorization()
+            .AddCustomRateLimiting(configuration)
             .AddServices()
             .AddEmail(configuration)
             .AddMetrics(configuration)

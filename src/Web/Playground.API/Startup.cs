@@ -52,6 +52,7 @@ public class Startup
            .UseCustomHealthChecks("/health")
            .UseAuthentication()
            .UseAuthorization()
+           .UseRateLimiter()
            .UseEndpoints(endpoints =>
            {
                endpoints.MapControllers();

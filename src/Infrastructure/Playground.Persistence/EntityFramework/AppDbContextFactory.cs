@@ -9,6 +9,7 @@ internal sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbCon
     public AppDbContext CreateDbContext(string[] args)
     {
         var configurationPath = Directory.GetCurrentDirectory();
+
         if (!File.Exists(Path.Combine(configurationPath, "appsettings.json")))
         {
             configurationPath = Path.GetFullPath(Path.Combine(configurationPath, "..", "..", "Web", "Playground.API"));
