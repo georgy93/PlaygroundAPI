@@ -31,6 +31,7 @@ public static class ApiRoutes
 
         private const string OrderStatus = OrdersControllerBase + "/{orderId:int}/status";
 
+        public const string GetAll = OrdersControllerBase;
         public const string Get = OrdersControllerBase + "/{orderId:int}";
         public const string Create = OrdersControllerBase;
         public const string CreateDraft = OrdersControllerBase + "/draft";

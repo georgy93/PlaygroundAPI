@@ -4,10 +4,6 @@ using System.Collections.Generic;
 
 public interface IRabbitMqConsumer
 {
-    /// <summary>
-    /// Acks a message when <paramref name="handler"/> completes and requeues it when it throws; the broker dead-letters it
-    /// after DeliveryLimit retries. Reconnects and redeclares the queues and bindings by itself until cancelled.
-    /// </summary>
     Task ConsumeAsync(IReadOnlyCollection<string> routingKeys, Func<RabbitMqMessage, CancellationToken, Task> handler, CancellationToken cancellationToken);
 }
 

@@ -2,12 +2,14 @@ namespace Playground.IntegrationTests;
 
 using API;
 using Application.Features.Orders.CreateDraft;
+using Application.Features.Orders.GetAll;
 using System;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Xunit;
+using JsonContent = System.Net.Http.Json.JsonContent;
 
 public class OrdersControllerTests : IntegrationTest
 {
@@ -90,6 +92,56 @@ public class OrdersControllerTests : IntegrationTest
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(0, 20, null)]
+    [InlineData(1, 0, null)]
+    [InlineData(1, 101, null)]
+    [InlineData(1, 20, "Unknown")]
+    public async Task Querying_Orders_With_Invalid_Paging_Or_Status_Returns_BadRequest(int pageNumber, int pageSize, string status)
+    {
+        // Arrange
+        await AuthenticateAsync(TestCancellationToken);
+
+        // Act
+        var response = await QueryOrdersAsync(new GetOrdersQuery { PageNumber = pageNumber, PageSize = pageSize, Status = status });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Querying_Orders_With_A_Too_Long_Search_Returns_BadRequest()
+    {
+        // Arrange
+        await AuthenticateAsync(TestCancellationToken);
+
+        // Act
+        var response = await QueryOrdersAsync(new GetOrdersQuery { Search = new string('a', 101) });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Getting_Orders_Is_Not_Allowed()
+    {
+        // Arrange
+        await AuthenticateAsync(TestCancellationToken);
+
+        // Act
+        var response = await TestClient.GetAsync(ApiRoutes.Orders.GetAll, TestCancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
+    }
+
+    private async Task<HttpResponseMessage> QueryOrdersAsync(GetOrdersQuery query)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Query, ApiRoutes.Orders.GetAll) { Content = JsonContent.Create(query) };
+
+        return await TestClient.SendAsync(request, TestCancellationToken);
     }
 
     private static string OrderRoute(string route, int orderId) => route.Replace("{orderId:int}", orderId.ToString());

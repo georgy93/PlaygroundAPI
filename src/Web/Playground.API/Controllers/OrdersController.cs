@@ -1,28 +1,43 @@
 ﻿namespace Playground.API.Controllers;
 
+using Application.Common.Paging;
 using Application.Features.Orders.Cancel;
 using Application.Features.Orders.Create;
 using Application.Features.Orders.CreateDraft;
+using Application.Features.Orders.GetAll;
 using Application.Features.Orders.SetAwaitingValidation;
 using Application.Features.Orders.SetPaid;
 using Application.Features.Orders.SetStockConfirmed;
 using Application.Features.Orders.SetStockRejected;
 using Application.Features.Orders.Ship;
 using Application.Features.Orders.GetById;
+using Behavior.Routing;
 using MediatR;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.Collections.Generic;
 
 public class OrdersController : BaseController
 {
     private const string GetOrderRouteName = "GetOrder";
 
+    /// <summary>
+    /// Lists orders, newest first, one page at a time
+    /// </summary>
+    /// <remarks>
+    /// The filters go in the JSON body; without a body the first page of all orders is returned.
+    /// <c>search</c> matches the order number, buyer email, shipping address or a product name; <c>status</c> is a status name such as <c>Awaiting Validation</c>.
+    /// </remarks>
+    [HttpQuery(ApiRoutes.Orders.GetAll)]
+    [ProducesResponseType(typeof(PagedResult<GetOrdersQueryResult>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<PagedResult<GetOrdersQueryResult>> GetOrdersAsync([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] GetOrdersQuery query, CancellationToken cancellationToken)
+        => await Mediator.Send(query ?? new GetOrdersQuery(), cancellationToken);
+
     [HttpGet(ApiRoutes.Orders.Get, Name = GetOrderRouteName)]
     [ProducesResponseType(typeof(GetOrderByIdQueryResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<GetOrderByIdQueryResult> GetOrderAsync(int orderId, CancellationToken cancellationToken)
-    {
-        return await Mediator.Send(new GetOrderByIdQuery(orderId), cancellationToken);
-    }
+        => await Mediator.Send(new GetOrderByIdQuery(orderId), cancellationToken);
 
     [HttpPost(ApiRoutes.Orders.Create)]
     [ProducesResponseType(typeof(int), StatusCodes.Status201Created)]
@@ -41,8 +56,8 @@ public class OrdersController : BaseController
     [HttpPost(ApiRoutes.Orders.CreateDraft)]
     [ProducesResponseType(typeof(CreateOrderDraftCommandResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    public Task<CreateOrderDraftCommandResult> CreateOrderDraftAsync(CreateOrderDraftCommand command, CancellationToken cancellationToken) =>
-        Mediator.Send(command, cancellationToken);
+    public async Task<CreateOrderDraftCommandResult> CreateOrderDraftAsync(CreateOrderDraftCommand command, CancellationToken cancellationToken)
+        => await Mediator.Send(command, cancellationToken);
 
     /// <summary>
     /// Moves a submitted order to awaiting stock validation
@@ -52,8 +67,8 @@ public class OrdersController : BaseController
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public Task<IActionResult> SetAwaitingValidationAsync(int orderId, CancellationToken cancellationToken) =>
-        ChangeStatusAsync(new SetAwaitingValidationOrderStatusCommand(orderId), cancellationToken);
+    public async Task<IActionResult> SetAwaitingValidationAsync(int orderId, CancellationToken cancellationToken)
+        => await ChangeStatusAsync(new SetAwaitingValidationOrderStatusCommand(orderId), cancellationToken);
 
     /// <summary>
     /// Confirms that all the items of an order awaiting validation are in stock
@@ -63,8 +78,8 @@ public class OrdersController : BaseController
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public Task<IActionResult> SetStockConfirmedAsync(int orderId, CancellationToken cancellationToken) =>
-        ChangeStatusAsync(new SetStockConfirmedOrderStatusCommand(orderId), cancellationToken);
+    public async Task<IActionResult> SetStockConfirmedAsync(int orderId, CancellationToken cancellationToken)
+        => await ChangeStatusAsync(new SetStockConfirmedOrderStatusCommand(orderId), cancellationToken);
 
     /// <summary>
     /// Cancels an order awaiting validation because some of its products are out of stock
@@ -77,8 +92,8 @@ public class OrdersController : BaseController
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public Task<IActionResult> SetStockRejectedAsync(int orderId, [FromBody] IReadOnlyCollection<int> rejectedProductIds, CancellationToken cancellationToken) =>
-        ChangeStatusAsync(new SetStockRejectedOrderStatusCommand { OrderNumber = orderId, OrderStockItems = rejectedProductIds }, cancellationToken);
+    public async Task<IActionResult> SetStockRejectedAsync(int orderId, [FromBody] IReadOnlyCollection<int> rejectedProductIds, CancellationToken cancellationToken)
+        => await ChangeStatusAsync(new SetStockRejectedOrderStatusCommand { OrderNumber = orderId, OrderStockItems = rejectedProductIds }, cancellationToken);
 
     /// <summary>
     /// Marks an order with confirmed stock as paid
@@ -88,8 +103,8 @@ public class OrdersController : BaseController
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public Task<IActionResult> SetPaidAsync(int orderId, CancellationToken cancellationToken) =>
-        ChangeStatusAsync(new SetPaidOrderStatusCommand(orderId), cancellationToken);
+    public async Task<IActionResult> SetPaidAsync(int orderId, CancellationToken cancellationToken)
+        => await ChangeStatusAsync(new SetPaidOrderStatusCommand(orderId), cancellationToken);
 
     /// <summary>
     /// Ships a paid order
@@ -99,8 +114,8 @@ public class OrdersController : BaseController
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public Task<IActionResult> ShipOrderAsync(int orderId, CancellationToken cancellationToken) =>
-        ChangeStatusAsync(new ShipOrderCommand(orderId), cancellationToken);
+    public async Task<IActionResult> ShipOrderAsync(int orderId, CancellationToken cancellationToken)
+        => await ChangeStatusAsync(new ShipOrderCommand(orderId), cancellationToken);
 
     /// <summary>
     /// Cancels an order that is not paid yet
@@ -110,8 +125,8 @@ public class OrdersController : BaseController
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public Task<IActionResult> CancelOrderAsync(int orderId, CancellationToken cancellationToken) =>
-        ChangeStatusAsync(new CancelOrderCommand(orderId), cancellationToken);
+    public async Task<IActionResult> CancelOrderAsync(int orderId, CancellationToken cancellationToken)
+        => await ChangeStatusAsync(new CancelOrderCommand(orderId), cancellationToken);
 
     private async Task<IActionResult> ChangeStatusAsync(IRequest command, CancellationToken cancellationToken)
     {

@@ -61,7 +61,9 @@ internal sealed class RabbitMqConsumer : IRabbitMqConsumer, IAsyncDisposable
 
     private async Task ConsumeUntilConsumerLostAsync(IReadOnlyCollection<string> routingKeys, Func<RabbitMqMessage, CancellationToken, Task> handler, CancellationToken cancellationToken)
     {
-        var channel = await _connection.CreateChannelAsync(new CreateChannelOptions(publisherConfirmationsEnabled: false, publisherConfirmationTrackingEnabled: false), cancellationToken);
+        var channelOptions = new CreateChannelOptions(publisherConfirmationsEnabled: false, publisherConfirmationTrackingEnabled: false);
+
+        var channel = await _connection.CreateChannelAsync(channelOptions, cancellationToken);
 
         try
         {

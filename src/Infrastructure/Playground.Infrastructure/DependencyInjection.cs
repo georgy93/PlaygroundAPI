@@ -59,6 +59,10 @@ public static class DependencyInjection
                         
             services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisConnectionString));
 
+            services
+                .AddHealthChecks()
+                .AddRedis(sp => sp.GetRequiredService<IConnectionMultiplexer>(), name: "Redis", timeout: TimeSpan.FromSeconds(3));
+
             Task<IConnectionMultiplexer> GetMultiplexer(IServiceProvider sp) => Task.FromResult(sp.GetRequiredService<IConnectionMultiplexer>());
 
             services

@@ -60,7 +60,7 @@ internal sealed class IntegrationEventsConsumerBackgroundService(
 
         var handlerType = typeof(IIntegrationEventHandler<>).MakeGenericType(eventType);
 
-        foreach (IIntegrationEventHandler handler in scope.ServiceProvider.GetServices(handlerType))
+        foreach (var handler in scope.ServiceProvider.GetServices(handlerType).Cast<IIntegrationEventHandler>())
             await handler.Handle(integrationEvent, cancellationToken);
 
         logger.LogIntegrationEventHandled(eventType.Name, integrationEvent.Id);
