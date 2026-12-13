@@ -14,6 +14,8 @@ internal static class RateLimitingSetup
 {
     private const string UserIdClaimType = "id";
 
+    private const string GlobalPolicyName = "global";
+
     extension(IServiceCollection services)
     {
         public IServiceCollection AddCustomRateLimiting(IConfiguration configuration)
@@ -24,8 +26,8 @@ internal static class RateLimitingSetup
             services
                 .AddOptions<RateLimitingSettings>()
                 .Bind(section)
-                .Validate(settings => settings.OrdersRead.PermitLimit > 0 && settings.OrdersRead.Window > TimeSpan.Zero,
-                          $"{RateLimitingSettings.SectionName}:{nameof(RateLimitingSettings.OrdersRead)} needs a positive permit limit and window.")
+                .Validate(settings => settings.GlobalPerIp.IsValid && settings.OrdersRead.IsValid,
+                          $"{RateLimitingSettings.SectionName}:{nameof(RateLimitingSettings.GlobalPerIp)} and :{nameof(RateLimitingSettings.OrdersRead)} need a positive PermitLimit and Window.")
                 .ValidateOnStart();
 
             services.AddHttpContextAccessor();
@@ -42,31 +44,35 @@ internal static class RateLimitingSetup
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
                 options.OnRejected = WriteRejectionAsync;
 
-                options.AddPolicy(RateLimitPolicies.OrdersRead, httpContext => GetFixedWindowPartition(httpContext, RateLimitPolicies.OrdersRead, settings => settings.OrdersRead));
+                // Checked before the endpoint's own policy, on every endpoint that doesn't opt out with [DisableRateLimiting].
+                options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+                    GetFixedWindowPartition(httpContext, GlobalPolicyName, $"ip:{GetClientAddress(httpContext)}", settings => settings.GlobalPerIp));
+
+                options.AddPolicy(RateLimitPolicies.OrdersRead, httpContext =>
+                    httpContext.User.FindFirst(UserIdClaimType)?.Value is { } userId
+                        ? GetFixedWindowPartition(httpContext, RateLimitPolicies.OrdersRead, $"user:{userId}", settings => settings.OrdersRead)
+                        // Only the global limit applies to anonymous requests; authorization turns them away next.
+                        : RateLimitPartition.GetNoLimiter(string.Empty));
             });
         }
     }
 
-    private static RateLimitPartition<string> GetFixedWindowPartition(HttpContext httpContext, string policyName, Func<RateLimitingSettings, FixedWindowSettings> selectWindow)
+    private static RateLimitPartition<string> GetFixedWindowPartition(
+        HttpContext httpContext, string policyName, string partitionKey, Func<RateLimitingSettings, FixedWindowSettings> selectWindow)
     {
         var services = httpContext.RequestServices;
         var settings = services.GetRequiredService<IOptions<RateLimitingSettings>>().Value;
         var window = selectWindow(settings);
 
-        return RateLimitPartition.Get(GetPartitionKey(httpContext), key => new FixedWindowCounterRateLimiter(
+        return RateLimitPartition.Get(partitionKey, key => new FixedWindowCounterRateLimiter(
             services.GetRequiredService<IFixedWindowCounter>(),
-            $"{settings.KeyPrefix}:ratelimit:{policyName}:{key}",
-            policyName,
-            window.PermitLimit,
-            window.Window,
+            new FixedWindowRule(policyName, $"{settings.KeyPrefix}:ratelimit:{policyName}:{key}", window.PermitLimit, window.Window),
             services.GetRequiredService<IHttpContextAccessor>(),
             services.GetRequiredService<ILogger<FixedWindowCounterRateLimiter>>()));
     }
 
-    private static string GetPartitionKey(HttpContext httpContext) =>
-        httpContext.User.FindFirst(UserIdClaimType)?.Value is { } userId
-            ? $"user:{userId}"
-            : $"ip:{httpContext.Connection.RemoteIpAddress}";
+    // Behind a reverse proxy this is the proxy's address, shared by every client, unless forwarded headers are set up.
+    private static string GetClientAddress(HttpContext httpContext) => httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
     private static async ValueTask WriteRejectionAsync(OnRejectedContext context, CancellationToken cancellationToken)
     {

@@ -11,10 +11,7 @@ using System.Threading.RateLimiting;
 /// </summary>
 internal sealed class FixedWindowCounterRateLimiter(
     IFixedWindowCounter counter,
-    string key,
-    string policyName,
-    int permitLimit,
-    TimeSpan window,
+    FixedWindowRule rule,
     IHttpContextAccessor httpContextAccessor,
     ILogger logger) : RateLimiter
 {
@@ -35,14 +32,14 @@ internal sealed class FixedWindowCounterRateLimiter(
 
     protected override async ValueTask<RateLimitLease> AcquireAsyncCore(int permitCount, CancellationToken cancellationToken)
     {
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(permitCount, permitLimit);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(permitCount, rule.PermitLimit);
 
         Interlocked.Exchange(ref _lastAcquireTimestamp, Stopwatch.GetTimestamp());
 
         FixedWindowCount current;
         try
         {
-            current = await counter.IncrementAsync(key, permitCount, window, cancellationToken);
+            current = await counter.IncrementAsync(rule.Key, permitCount, rule.Window, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -51,10 +48,10 @@ internal sealed class FixedWindowCounterRateLimiter(
             return Lease.Acquired;
         }
 
-        var acquired = permitCount == 0 ? current.Count < permitLimit : current.Count <= permitLimit;
+        var acquired = permitCount == 0 ? current.Count < rule.PermitLimit : current.Count <= rule.PermitLimit;
 
         if (httpContextAccessor.HttpContext is { } httpContext)
-            WriteHeadersOnStarting(httpContext.Response, available: Math.Max(0, permitLimit - current.Count), current.ResetAfter);
+            WriteHeadersOnStarting(httpContext.Response, available: Math.Max(0, rule.PermitLimit - current.Count), current.ResetAfter);
 
         return acquired ? Lease.Acquired : new Lease(isAcquired: false, retryAfter: current.ResetAfter);
     }
@@ -69,7 +66,7 @@ internal sealed class FixedWindowCounterRateLimiter(
         {
             var resetAfterNow = resetAfter - Stopwatch.GetElapsedTime(countedAt);
 
-            RateLimitHeaders.Write(response, policyName, permitLimit, window, available, resetAfterNow > TimeSpan.Zero ? resetAfterNow : TimeSpan.Zero);
+            RateLimitHeaders.Write(response, rule.Name, rule.PermitLimit, rule.Window, available, resetAfterNow > TimeSpan.Zero ? resetAfterNow : TimeSpan.Zero);
 
             return Task.CompletedTask;
         });
@@ -106,3 +103,7 @@ internal sealed class FixedWindowCounterRateLimiter(
         }
     }
 }
+
+/// <param name="Name">The policy name the RateLimit headers report this rule under.</param>
+/// <param name="Key">The counter key; requests that share it share one budget.</param>
+internal sealed record FixedWindowRule(string Name, string Key, int PermitLimit, TimeSpan Window);

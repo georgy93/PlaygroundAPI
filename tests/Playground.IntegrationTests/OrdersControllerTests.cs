@@ -146,17 +146,21 @@ public class OrdersControllerTests : IntegrationTest
     {
         // Arrange
         await AuthenticateAsync(TestCancellationToken);
-        var (permitLimit, windowSeconds) = GetOrdersReadLimit();
+        var ordersRead = GetLimit("OrdersRead");
+        var global = GetLimit("GlobalPerIp");
 
         // Act
         var first = await QueryOrdersAsync(InvalidQuery);
         var second = await QueryOrdersAsync(InvalidQuery);
 
         // Assert
-        Assert.Equal($"\"{RateLimitPolicies.OrdersRead}\";q={permitLimit};w={windowSeconds}", Assert.Single(first.Headers.GetValues(RateLimitHeaders.Policy)));
-        Assert.Equal(permitLimit - 1, ParseRateLimit(first).Available);
-        Assert.Equal(permitLimit - 2, ParseRateLimit(second).Available);
-        Assert.InRange(ParseRateLimit(second).WindowSeconds, 1, windowSeconds);
+        Assert.Equal($"\"{OrdersReadPolicy}\";q={ordersRead.PermitLimit};w={ordersRead.WindowSeconds}", GetPolicyField(first, RateLimitHeaders.Policy, OrdersReadPolicy));
+        Assert.Equal($"\"{GlobalPolicy}\";q={global.PermitLimit};w={global.WindowSeconds}", GetPolicyField(first, RateLimitHeaders.Policy, GlobalPolicy));
+        Assert.Equal(ordersRead.PermitLimit - 1, ParseRateLimit(first, OrdersReadPolicy).Available);
+        Assert.Equal(ordersRead.PermitLimit - 2, ParseRateLimit(second, OrdersReadPolicy).Available);
+        // Registering the user was the address's first request.
+        Assert.Equal(global.PermitLimit - 3, ParseRateLimit(second, GlobalPolicy).Available);
+        Assert.InRange(ParseRateLimit(second, OrdersReadPolicy).WindowSeconds, 1, ordersRead.WindowSeconds);
     }
 
     [Fact]
@@ -164,9 +168,9 @@ public class OrdersControllerTests : IntegrationTest
     {
         // Arrange
         await AuthenticateAsync(TestCancellationToken);
-        var (permitLimit, _) = GetOrdersReadLimit();
+        var ordersRead = GetLimit("OrdersRead");
 
-        for (var i = 0; i < permitLimit; i++)
+        for (var i = 0; i < ordersRead.PermitLimit; i++)
             Assert.Equal(HttpStatusCode.BadRequest, (await QueryOrdersAsync(InvalidQuery)).StatusCode);
 
         // Act
@@ -177,29 +181,88 @@ public class OrdersControllerTests : IntegrationTest
 
         // Assert
         Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
-        Assert.Equal(0, ParseRateLimit(rejected).Available);
+        Assert.Equal(0, ParseRateLimit(rejected, OrdersReadPolicy).Available);
         var retryAfterSeconds = (long)rejected.Headers.RetryAfter.Delta.Value.TotalSeconds;
-        Assert.InRange(ParseRateLimit(rejected).WindowSeconds, retryAfterSeconds - 1, retryAfterSeconds);
+        Assert.InRange(ParseRateLimit(rejected, OrdersReadPolicy).WindowSeconds, retryAfterSeconds - 1, retryAfterSeconds);
         Assert.Equal(HttpStatusCode.TooManyRequests, rejectedGet.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, otherUser.StatusCode);
     }
 
+    [Fact]
+    public async Task Calling_Any_Endpoint_Too_Often_From_One_Address_Returns_TooManyRequests_For_That_Address_Only()
+    {
+        // Arrange
+        await AuthenticateAsync(TestCancellationToken);
+        var global = GetLimit("GlobalPerIp");
+
+        // Registering the user was the address's first request.
+        for (var i = 1; i < global.PermitLimit; i++)
+            Assert.Equal(HttpStatusCode.BadRequest, (await ShipInvalidOrderAsync(TestClient)).StatusCode);
+
+        // Act
+        var rejected = await ShipInvalidOrderAsync(TestClient);
+        using var otherAddressClient = CreateClientFrom(IPAddress.Parse("203.0.113.7"));
+        var otherAddress = await ShipInvalidOrderAsync(otherAddressClient);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
+        Assert.Equal(0, ParseRateLimit(rejected, GlobalPolicy).Available);
+        var retryAfterSeconds = (long)rejected.Headers.RetryAfter.Delta.Value.TotalSeconds;
+        Assert.InRange(ParseRateLimit(rejected, GlobalPolicy).WindowSeconds, retryAfterSeconds - 1, retryAfterSeconds);
+        Assert.Equal(HttpStatusCode.BadRequest, otherAddress.StatusCode);
+        Assert.Equal(global.PermitLimit - 1, ParseRateLimit(otherAddress, GlobalPolicy).Available);
+    }
+
+    [Fact]
+    public async Task Unauthenticated_Requests_Count_Against_The_Address()
+    {
+        // Arrange
+        var global = GetLimit("GlobalPerIp");
+
+        for (var i = 0; i < global.PermitLimit; i++)
+            Assert.Equal(HttpStatusCode.Unauthorized, (await TestClient.GetAsync(OrderRoute(ApiRoutes.Orders.Get, 1), TestCancellationToken)).StatusCode);
+
+        // Act
+        var rejected = await TestClient.GetAsync(OrderRoute(ApiRoutes.Orders.Get, 1), TestCancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
+    }
+
+    private const string OrdersReadPolicy = "orders-read";
+    private const string GlobalPolicy = "global";
+
     // Invalid on purpose: validation answers it before the database, which these tests don't have.
     private static GetOrdersQuery InvalidQuery => new() { PageSize = 0 };
 
-    private (int PermitLimit, long WindowSeconds) GetOrdersReadLimit()
+    private (int PermitLimit, long WindowSeconds) GetLimit(string name)
     {
-        var configuration = WebApplicationFactory.Services.GetRequiredService<IConfiguration>();
+        var section = WebApplicationFactory.Services.GetRequiredService<IConfiguration>().GetSection($"RateLimiting:{name}");
 
-        return (configuration.GetValue<int>("RateLimiting:OrdersRead:PermitLimit"), (long)configuration.GetValue<TimeSpan>("RateLimiting:OrdersRead:Window").TotalSeconds);
+        return (section.GetValue<int>("PermitLimit"), (long)section.GetValue<TimeSpan>("Window").TotalSeconds);
     }
 
-    private static (long Available, long WindowSeconds) ParseRateLimit(HttpResponseMessage response)
+    private static string GetPolicyField(HttpResponseMessage response, string header, string policy) =>
+        Assert.Single(response.Headers.GetValues(header), value => value.StartsWith($"\"{policy}\";", StringComparison.Ordinal));
+
+    private static (long Available, long WindowSeconds) ParseRateLimit(HttpResponseMessage response, string policy)
     {
-        var match = Regex.Match(Assert.Single(response.Headers.GetValues(RateLimitHeaders.RateLimit)), $"^\"{RateLimitPolicies.OrdersRead}\";a=(\\d+);w=(\\d+)$");
+        var match = Regex.Match(GetPolicyField(response, RateLimitHeaders.RateLimit, policy), $"^\"{policy}\";a=(\\d+);w=(\\d+)$");
         Assert.True(match.Success);
 
         return (long.Parse(match.Groups[1].Value), long.Parse(match.Groups[2].Value));
+    }
+
+    private Task<HttpResponseMessage> ShipInvalidOrderAsync(HttpClient client) =>
+        client.PostAsync(OrderRoute(ApiRoutes.Orders.Ship, 0), null, TestCancellationToken);
+
+    private HttpClient CreateClientFrom(IPAddress address)
+    {
+        var server = WebApplicationFactory.Server;
+        var client = new HttpClient(server.CreateHandler(context => context.Connection.RemoteIpAddress = address)) { BaseAddress = server.BaseAddress };
+        client.DefaultRequestHeaders.Authorization = TestClient.DefaultRequestHeaders.Authorization;
+
+        return client;
     }
 
     private async Task<HttpResponseMessage> QueryOrdersAsync(GetOrdersQuery query)

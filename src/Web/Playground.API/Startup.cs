@@ -51,8 +51,8 @@ public class Startup
            .UseCors("AllowAll")
            .UseCustomHealthChecks("/health")
            .UseAuthentication()
-           .UseAuthorization()
            .UseRateLimiter()
+           .UseAuthorization()
            .UseEndpoints(endpoints =>
            {
                endpoints.MapControllers();

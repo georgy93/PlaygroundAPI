@@ -41,7 +41,9 @@ internal static class ObservabilityExtensions
                         reader.PeriodicExportingMetricReaderOptions.ExportIntervalMilliseconds = (int)settings.MetricsExportInterval.TotalMilliseconds;
                     }));
 
-            return services;
+            return services
+                .AddSingleton<RedisCommandMetrics>()
+                .AddHostedService(sp => sp.GetRequiredService<RedisCommandMetrics>());
         }
     }
 }

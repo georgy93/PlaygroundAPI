@@ -59,7 +59,15 @@ public static class DependencyInjection
             var redisConnectionString = configuration.GetConnectionString("Redis")
                 ?? throw new InvalidOperationException("Redis connection string is missing.");
                         
-            services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisConnectionString));
+            services.AddSingleton<IConnectionMultiplexer>(sp =>
+            {
+                var redis = ConnectionMultiplexer.Connect(redisConnectionString);
+
+                if (sp.GetService<RedisCommandMetrics>() is { } metrics)
+                    redis.RegisterProfiler(metrics.GetSession);
+
+                return redis;
+            });
 
             services
                 .AddHealthChecks()
