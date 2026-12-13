@@ -10,20 +10,19 @@ using Identity;
 using Identity.Services;
 using Messaging.Integration;
 using Messaging.Rest.DelegatingHandlers;
-using Observability;
-using RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
-using Playground.Application.Services;
+using Observability;
 using Playground.Domain.Services;
 using Playground.Messaging.Kafka;
 using Playground.Messaging.RabbitMq;
 using Polly;
 using Polly.Extensions.Http;
+using RateLimiting;
 using Refit;
 using Services;
 using Services.Background;
@@ -73,7 +72,7 @@ public static class DependencyInjection
                 .AddHealthChecks()
                 .AddRedis(sp => sp.GetRequiredService<IConnectionMultiplexer>(), name: "Redis", timeout: TimeSpan.FromSeconds(3));
 
-            Task<IConnectionMultiplexer> GetMultiplexer(IServiceProvider sp) => Task.FromResult(sp.GetRequiredService<IConnectionMultiplexer>());
+            static Task<IConnectionMultiplexer> GetMultiplexer(IServiceProvider sp) => Task.FromResult(sp.GetRequiredService<IConnectionMultiplexer>());
 
             services
                 .AddFusionCache()
