@@ -14,6 +14,9 @@ internal static partial class ApplicationLog
     [LoggerMessage(LogLevel.Debug, "Evicted order {OrderId} from cache.")]
     public static partial void LogOrderEvictedFromCache(this ILogger logger, int orderId);
 
+    [LoggerMessage(LogLevel.Warning, "Could not evict order {OrderId} from cache; notifying the buyer anyway.")]
+    public static partial void LogOrderCacheEvictionFailed(this ILogger logger, Exception exception, int orderId);
+
     [LoggerMessage(LogLevel.Warning, "Order {OrderId} has no buyer email; no status email sent.")]
     public static partial void LogOrderStatusEmailSkipped(this ILogger logger, int orderId);
 

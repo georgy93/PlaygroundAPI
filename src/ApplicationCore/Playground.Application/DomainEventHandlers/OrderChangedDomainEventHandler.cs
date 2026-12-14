@@ -14,17 +14,22 @@ internal sealed class OrderChangedDomainEventHandler(
 {
     public async Task Handle(OrderChangedDomainEvent notification, CancellationToken cancellationToken)
     {
-        var order = notification.Order;
-
         await EvictFromCacheAsync(notification, cancellationToken);
         await PushNotificationAsync(notification, cancellationToken);
     }
 
     private async Task EvictFromCacheAsync(OrderChangedDomainEvent notification, CancellationToken cancellationToken)
     {
-        await cache.RemoveAsync(OrderCacheKeys.ById(notification.Order.Id), cancellationToken);
+        try
+        {
+            await cache.RemoveAsync(OrderCacheKeys.ById(notification.Order.Id), cancellationToken);
 
-        logger.LogOrderEvictedFromCache(notification.Order.Id);
+            logger.LogOrderEvictedFromCache(notification.Order.Id);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogOrderCacheEvictionFailed(ex, notification.Order.Id);
+        }
     }
 
     private async Task PushNotificationAsync(OrderChangedDomainEvent notification, CancellationToken cancellationToken)

@@ -13,10 +13,12 @@ using System.Threading.Tasks;
 
 public class SaveOrderStatusIntegrationEventDomainEventHandlerTests
 {
+    private const int OrderId = 42;
+    private const long BuyerId = 5;
     private static readonly FullName BuyerName = new("Dwayne", "Rock", "Johnson");
 
     private readonly FakeTimeProvider _timeProvider = new();
-    private readonly FakeBuyerRepository _buyers = new(new Buyer(new UserId(Guid.NewGuid()), Email.FromString("dwayne.johnson@example.com"), BuyerName));
+    private readonly FakeBuyerRepository _buyers = new(BuyerId, new Buyer(new UserId(Guid.NewGuid()), Email.FromString("dwayne.johnson@example.com"), BuyerName));
     private readonly RecordingIntegrationEventService _integrationEvents = new();
     private readonly SaveOrderStatusIntegrationEventDomainEventHandler _handler;
 
@@ -48,7 +50,7 @@ public class SaveOrderStatusIntegrationEventDomainEventHandlerTests
             ],
             saved.Select(integrationEvent => (integrationEvent.GetType(), integrationEvent.OrderStatus)));
 
-        Assert.All(saved, integrationEvent => Assert.Equal((order.Id, BuyerName.ToString()), (integrationEvent.OrderId, integrationEvent.BuyerName)));
+        Assert.All(saved, integrationEvent => Assert.Equal((OrderId, BuyerName.ToString()), (integrationEvent.OrderId, integrationEvent.BuyerName)));
         Assert.Equal([new OrderStockItem(7, 3)], Assert.IsType<OrderStatusChangedToAwaitingValidationIntegrationEvent>(saved[0]).OrderStockItems);
         Assert.Equal([new OrderStockItem(7, 3)], Assert.IsType<OrderStatusChangedToPaidIntegrationEvent>(saved[2]).OrderStockItems);
         Assert.All(_buyers.Tokens, token => Assert.Equal(cancellation.Token, token));
@@ -63,17 +65,23 @@ public class SaveOrderStatusIntegrationEventDomainEventHandlerTests
         order.SetCancelledStatusWhenStockIsRejected([7]);
         await HandleAsync(order.DomainEvents, TestContext.Current.CancellationToken);
 
-        var cancelled = Assert.IsType<OrderStatusChangedToCancelledIntegrationEvent>(_integrationEvents.Saved.Last());
-        Assert.Equal(OrderStatus.Cancelled.Name, cancelled.OrderStatus);
+        Assert.Collection(_integrationEvents.Saved,
+            integrationEvent => Assert.IsType<OrderStatusChangedToAwaitingValidationIntegrationEvent>(integrationEvent),
+            integrationEvent =>
+            {
+                var cancelled = Assert.IsType<OrderStatusChangedToCancelledIntegrationEvent>(integrationEvent);
+                Assert.Equal((OrderId, OrderStatus.Cancelled.Name, BuyerName.ToString()), (cancelled.OrderId, cancelled.OrderStatus, cancelled.BuyerName));
+            });
     }
 
     private Order NewOrder()
     {
         var address = new Address("lala st.", "NY", "NY", "USA", "232");
         var paymentMethod = new PaymentMethod(CardType.Visa, "dada", "23232", "212", "Hahao", DateTime.Now.AddYears(2), _timeProvider);
-        var order = Order.New(_timeProvider, address, address, 1, BuyerName, "username22", "dwayne.johnson@example.com", paymentMethod);
+        var order = Order.New(_timeProvider, address, address, BuyerId, BuyerName, "username22", "dwayne.johnson@example.com", paymentMethod);
 
         order.AddOrderItem(productId: 7, "Book", unitPrice: 10, discount: 0, new Uri("https://example.com/book.png"), units: 3);
+        typeof(Order).GetProperty(nameof(Order.Id))!.SetValue(order, OrderId); // as if saved: the setter is protected
 
         return order;
     }
@@ -94,7 +102,7 @@ public class SaveOrderStatusIntegrationEventDomainEventHandlerTests
         }
     }
 
-    private sealed class FakeBuyerRepository(Buyer buyer) : IBuyerRepository
+    private sealed class FakeBuyerRepository(long buyerId, Buyer buyer) : IBuyerRepository
     {
         public List<CancellationToken> Tokens { get; } = [];
 
@@ -104,7 +112,7 @@ public class SaveOrderStatusIntegrationEventDomainEventHandlerTests
         {
             Tokens.Add(cancellationToken);
 
-            return Task.FromResult(buyer);
+            return Task.FromResult(id == buyerId ? buyer : null);
         }
 
         public ValueTask AddAsync(Buyer entity) => throw new NotSupportedException();
