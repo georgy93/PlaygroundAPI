@@ -99,10 +99,13 @@ internal sealed class IntegrationEventLogService : IIntegrationEventLogService, 
     private async Task<IEnumerable<IntegrationEventLogEntry>> RetrieveEventLogsBasedOnFilterAsync(Expression<Func<IntegrationEventLogEntry, bool>> filter, CancellationToken cancellationToken, int? take = null)
     {
         var query = _integrationEventLogContext.IntegrationEventEntries
-           .Where(filter)
-           .OrderBy(e => e.CreationTime);
+           .Where(filter);
 
-        var result = await (take is null ? query : query.Take(take.Value)).ToListAsync(cancellationToken);
+        query = take is null ? query : query.Take(take.Value);
+
+        var result = await query
+            .OrderBy(e => e.CreationTime)
+            .ToListAsync(cancellationToken);
 
         return result.Select(e => e.DeserializeJsonContent());
     }
