@@ -2,6 +2,7 @@
 
 using Abstract;
 using Domain.Entities.Aggregates.OrderAggregate;
+using Domain.ValueObjects;
 
 internal sealed class OrderRepository : EFRepository<long, Order>, IOrderRepository
 {
@@ -10,5 +11,9 @@ internal sealed class OrderRepository : EFRepository<long, Order>, IOrderReposit
 
     public override async Task<Order> LoadAsync(long id, CancellationToken cancellationToken) => await DbSet
         .Include(o => o.OrderItems)
-        .FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
+        .FirstOrDefaultAsync(o => o.Id == new SnowflakeId(id), cancellationToken);
+
+    // The base uses Find, which needs the key's own type (SnowflakeId), not a long.
+    public override async ValueTask<bool> ExistsAsync(long id, CancellationToken cancellationToken)
+        => await DbSet.AnyAsync(o => o.Id == new SnowflakeId(id), cancellationToken);
 }

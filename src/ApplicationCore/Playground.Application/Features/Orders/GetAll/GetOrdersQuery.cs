@@ -104,7 +104,7 @@ public sealed record GetOrdersQuery : IRequest<PagedResult<GetOrdersQueryResult>
                 $"EXISTS (SELECT 1 FROM dbo.OrderItem oi WHERE oi.OrderId = o.Id AND oi.ProductName LIKE {pattern})"
             ];
 
-            if (int.TryParse(search, out var orderNumber))
+            if (long.TryParse(search, out var orderNumber))
                 matches.Add($"o.Id = {orderNumber}");
 
             query.Where(new Filters(Filters.FiltersType.OR, [.. matches]));
@@ -117,7 +117,7 @@ public sealed record GetOrdersQuery : IRequest<PagedResult<GetOrdersQueryResult>
 
         private sealed record OrderRow
         {
-            public int OrderNumber { get; init; }
+            public long OrderNumber { get; init; }
 
             public DateTime Date { get; init; }
 

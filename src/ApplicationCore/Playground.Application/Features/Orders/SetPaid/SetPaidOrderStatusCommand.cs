@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.Features.Orders.SetPaid;
 
-public sealed record SetPaidOrderStatusCommand(int OrderNumber) : IRequest, ITransactionalCommand
+public sealed record SetPaidOrderStatusCommand(long OrderNumber) : IRequest, ITransactionalCommand
 {
     internal sealed class SetPaidOrderStatusCommandHandler : IRequestHandler<SetPaidOrderStatusCommand>
     {

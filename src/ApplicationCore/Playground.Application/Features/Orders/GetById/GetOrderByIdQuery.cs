@@ -7,7 +7,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 
-public record GetOrderByIdQuery(int OrderId) : IRequest<GetOrderByIdQueryResult>
+public record GetOrderByIdQuery(long OrderId) : IRequest<GetOrderByIdQueryResult>
 {
     internal sealed class GetOrderByIdQueryHandler : IRequestHandler<GetOrderByIdQuery, GetOrderByIdQueryResult>
     {
@@ -33,7 +33,7 @@ public record GetOrderByIdQuery(int OrderId) : IRequest<GetOrderByIdQueryResult>
                 tags: [OrderCacheKeys.Tag],
                 cancellationToken: cancellationToken);
 
-        private async Task<GetOrderByIdQueryResult> LoadOrderAsync(int orderId, CancellationToken cancellationToken)
+        private async Task<GetOrderByIdQueryResult> LoadOrderAsync(long orderId, CancellationToken cancellationToken)
         {
             using var connection = new SqlConnection(_connectionString);
 

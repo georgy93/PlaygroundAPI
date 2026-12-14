@@ -1,6 +1,8 @@
 ﻿namespace Playground.Application.Features.Orders.Create;
 
-public record CreateOrderCommand : IRequest<int>, ITransactionalCommand
+using Interfaces;
+
+public record CreateOrderCommand : IRequest<long>, ITransactionalCommand
 {
     public long UserId { get; init; }
 
@@ -30,26 +32,29 @@ public record CreateOrderCommand : IRequest<int>, ITransactionalCommand
 
     public IEnumerable<OrderItemDto> OrderItems { get; init; } = [];
 
-    internal sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, int>
+    internal sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, long>
     {
         private readonly IOrderRepository _orderRepository;
         private readonly IOrderingIntegrationEventService _orderingIntegrationEventService;
+        private readonly IIdGenerator _idGenerator;
         private readonly ILogger<CreateOrderCommandHandler> _logger;
         private readonly TimeProvider _timeProvider;
 
         // Using DI to inject infrastructure persistence Repositories
         public CreateOrderCommandHandler(IOrderingIntegrationEventService orderingIntegrationEventService,
                                          IOrderRepository orderRepository,
+                                         IIdGenerator idGenerator,
                                          ILogger<CreateOrderCommandHandler> logger,
                                          TimeProvider timeProvider)
         {
             _orderRepository = orderRepository;
             _orderingIntegrationEventService = orderingIntegrationEventService;
+            _idGenerator = idGenerator;
             _logger = logger;
             _timeProvider = timeProvider;
         }
 
-        public async Task<int> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
+        public async Task<long> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
         {
             var shippingAddress = new Address(request.ShippingAddress.Street, request.ShippingAddress.City, request.ShippingAddress.State, request.ShippingAddress.Country, request.ShippingAddress.ZipCode);
             var billingAddress = new Address(request.BillingAddress.Street, request.BillingAddress.City, request.BillingAddress.State, request.BillingAddress.Country, request.BillingAddress.ZipCode);
@@ -59,7 +64,7 @@ public record CreateOrderCommand : IRequest<int>, ITransactionalCommand
 
             await _orderingIntegrationEventService.AddAndSaveEventAsync(new OrderStartedIntegrationEvent(request.UserId));
 
-            var order = Order.New(_timeProvider, shippingAddress, billingAddress, request.UserId, fullName, request.UserName, request.Email, paymentMethod);
+            var order = Order.New(_idGenerator.NewId(), _timeProvider, shippingAddress, billingAddress, request.UserId, fullName, request.UserName, request.Email, paymentMethod);
 
             foreach (var item in request.OrderItems)
             {

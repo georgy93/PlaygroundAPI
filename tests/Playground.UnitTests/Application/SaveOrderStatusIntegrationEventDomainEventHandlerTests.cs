@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 
 public class SaveOrderStatusIntegrationEventDomainEventHandlerTests
 {
-    private const int OrderId = 42;
+    private const long OrderId = 42;
     private const long BuyerId = 5;
     private static readonly FullName BuyerName = new("Dwayne", "Rock", "Johnson");
 
@@ -78,10 +78,9 @@ public class SaveOrderStatusIntegrationEventDomainEventHandlerTests
     {
         var address = new Address("lala st.", "NY", "NY", "USA", "232");
         var paymentMethod = new PaymentMethod(CardType.Visa, "dada", "23232", "212", "Hahao", DateTime.Now.AddYears(2), _timeProvider);
-        var order = Order.New(_timeProvider, address, address, BuyerId, BuyerName, "username22", "dwayne.johnson@example.com", paymentMethod);
+        var order = Order.New(new SnowflakeId(OrderId), _timeProvider, address, address, BuyerId, BuyerName, "username22", "dwayne.johnson@example.com", paymentMethod);
 
         order.AddOrderItem(productId: 7, "Book", unitPrice: 10, discount: 0, new Uri("https://example.com/book.png"), units: 3);
-        typeof(Order).GetProperty(nameof(Order.Id))!.SetValue(order, OrderId); // as if saved: the setter is protected
 
         return order;
     }

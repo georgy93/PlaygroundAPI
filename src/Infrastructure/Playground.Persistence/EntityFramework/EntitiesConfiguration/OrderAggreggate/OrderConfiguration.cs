@@ -10,7 +10,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         builder.HasKey(order => order.Id);
         builder.Property(order => order.Id)
-            .UseHiLo("orderseq", AppDbContext.DEFAULT_SCHEMA);
+            .ValueGeneratedNever();
 
         builder.Property<int>("_versionId").HasColumnName("VersionId").IsConcurrencyToken();
 

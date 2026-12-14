@@ -29,10 +29,10 @@ public static class ApiRoutes
     {
         private const string OrdersControllerBase = Base + "/orders";
 
-        private const string OrderStatus = OrdersControllerBase + "/{orderId:int}/status";
+        private const string OrderStatus = OrdersControllerBase + "/{orderId:long}/status";
 
         public const string GetAll = OrdersControllerBase;
-        public const string Get = OrdersControllerBase + "/{orderId:int}";
+        public const string Get = OrdersControllerBase + "/{orderId:long}";
         public const string Create = OrdersControllerBase;
         public const string CreateDraft = OrdersControllerBase + "/draft";
         public const string SetAwaitingValidation = OrderStatus + "/awaiting-validation";

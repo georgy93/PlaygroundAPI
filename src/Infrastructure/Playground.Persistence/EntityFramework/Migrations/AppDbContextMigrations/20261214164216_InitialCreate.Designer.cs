@@ -12,8 +12,8 @@ using Playground.Persistence.EntityFramework;
 namespace Playground.Persistence.EntityFramework.Migrations.AppDbContextMigrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261211144517_RefreshTokensExpiryDateIndex")]
-partial class _20261211144517_RefreshTokensExpiryDateIndex
+[Migration("20261214164216_InitialCreate")]
+partial class _20261214164216_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -26,9 +26,6 @@ partial class _20261211144517_RefreshTokensExpiryDateIndex
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
         modelBuilder.HasSequence("buyerseq", "playground")
-            .IncrementsBy(10);
-
-        modelBuilder.HasSequence("orderseq", "playground")
             .IncrementsBy(10);
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -293,11 +290,8 @@ partial class _20261211144517_RefreshTokensExpiryDateIndex
 
         modelBuilder.Entity("Playground.Domain.Entities.Aggregates.OrderAggregate.Order", b =>
             {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseHiLo(id, "orderseq", "playground");
+                b.Property<long>("Id")
+                    .HasColumnType("bigint");
 
                 b.Property<string>("BuyerEmail")
                     .IsRequired()
@@ -339,8 +333,8 @@ partial class _20261211144517_RefreshTokensExpiryDateIndex
                 b.Property<decimal>("Discount")
                     .HasColumnType("decimal(18,2)");
 
-                b.Property<int?>("OrderId")
-                    .HasColumnType("int");
+                b.Property<long?>("OrderId")
+                    .HasColumnType("bigint");
 
                 b.Property<string>("PictureUri")
                     .HasColumnType("nvarchar(max)");
@@ -560,8 +554,8 @@ partial class _20261211144517_RefreshTokensExpiryDateIndex
             {
                 b.OwnsOne("Playground.Domain.Entities.Aggregates.OrderAggregate.Address", "BillingAddress", b1 =>
                     {
-                        b1.Property<int>("OrderId")
-                            .HasColumnType("int");
+                        b1.Property<long>("OrderId")
+                            .HasColumnType("bigint");
 
                         b1.Property<string>("City")
                             .IsRequired()
@@ -603,8 +597,8 @@ partial class _20261211144517_RefreshTokensExpiryDateIndex
 
                 b.OwnsOne("Playground.Domain.Entities.Aggregates.OrderAggregate.Address", "ShippingAddress", b1 =>
                     {
-                        b1.Property<int>("OrderId")
-                            .HasColumnType("int");
+                        b1.Property<long>("OrderId")
+                            .HasColumnType("bigint");
 
                         b1.Property<string>("City")
                             .IsRequired()

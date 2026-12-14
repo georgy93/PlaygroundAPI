@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211144517_RefreshTokensExpiryDateIndex";
+    public override string LastMigrationId => "20261214164216_InitialCreate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,9 +28,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
         modelBuilder.HasSequence("buyerseq", "playground")
-            .IncrementsBy(10);
-
-        modelBuilder.HasSequence("orderseq", "playground")
             .IncrementsBy(10);
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -295,11 +292,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Playground.Domain.Entities.Aggregates.OrderAggregate.Order", b =>
             {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseHiLo(id, "orderseq", "playground");
+                b.Property<long>("Id")
+                    .HasColumnType("bigint");
 
                 b.Property<string>("BuyerEmail")
                     .IsRequired()
@@ -341,8 +335,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<decimal>("Discount")
                     .HasColumnType("decimal(18,2)");
 
-                b.Property<int?>("OrderId")
-                    .HasColumnType("int");
+                b.Property<long?>("OrderId")
+                    .HasColumnType("bigint");
 
                 b.Property<string>("PictureUri")
                     .HasColumnType("nvarchar(max)");
@@ -562,8 +556,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             {
                 b.OwnsOne("Playground.Domain.Entities.Aggregates.OrderAggregate.Address", "BillingAddress", b1 =>
                     {
-                        b1.Property<int>("OrderId")
-                            .HasColumnType("int");
+                        b1.Property<long>("OrderId")
+                            .HasColumnType("bigint");
 
                         b1.Property<string>("City")
                             .IsRequired()
@@ -605,8 +599,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.OwnsOne("Playground.Domain.Entities.Aggregates.OrderAggregate.Address", "ShippingAddress", b1 =>
                     {
-                        b1.Property<int>("OrderId")
-                            .HasColumnType("int");
+                        b1.Property<long>("OrderId")
+                            .HasColumnType("bigint");
 
                         b1.Property<string>("City")
                             .IsRequired()

@@ -5,6 +5,7 @@ using Application.Common.Notifications;
 using Domain.Entities.Aggregates.BuyerAggregate;
 using Domain.Entities.Aggregates.OrderAggregate;
 using Domain.Events;
+using Domain.ValueObjects;
 using Infrastructure.Identity.Models;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,9 +44,9 @@ public class NotificationsTests : IntegrationTest
         Assert.Equal("connected", (await buyer.NextAsync()).EventType);
         Assert.Equal("connected", (await other.NextAsync()).EventType);
 
-        var buyerOrder = NewOrder(buyerEmail);
+        var buyerOrder = NewOrder(1, buyerEmail);
         buyerOrder.SetAwaitingValidationStatus();
-        var otherOrder = NewOrder(otherEmail.ToUpperInvariant());
+        var otherOrder = NewOrder(2, otherEmail.ToUpperInvariant());
         otherOrder.SetCancelledStatus();
 
         // Act
@@ -67,12 +68,12 @@ public class NotificationsTests : IntegrationTest
     private static OrderChangedNotification Deserialize(SseItem<string> item) =>
         JsonSerializer.Deserialize<OrderChangedNotification>(item.Data, JsonSerializerOptions.Web);
 
-    private static Order NewOrder(string buyerEmail)
+    private static Order NewOrder(long id, string buyerEmail)
     {
         var address = new Address("1 Main Street", "Sofia", "Sofia", "Bulgaria", "1000");
         var paymentMethod = new PaymentMethod(CardType.Visa, "", "4111111111111111", "123", "John Smith", DateTime.UtcNow.AddYears(1), TimeProvider.System);
 
-        return Order.New(TimeProvider.System, address, address, 1, new FullName("John", "Adam", "Smith"), "john", buyerEmail, paymentMethod);
+        return Order.New(new SnowflakeId(id), TimeProvider.System, address, address, 1, new FullName("John", "Adam", "Smith"), "john", buyerEmail, paymentMethod);
     }
 
     private async Task PublishAsync(INotification domainEvent)

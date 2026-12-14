@@ -46,7 +46,7 @@ public class OrderChangedDomainEventHandlerTests
         var address = new Address("lala st.", "NY", "NY", "USA", "232");
         var paymentMethod = new PaymentMethod(CardType.Visa, "dada", "23232", "212", "Hahao", DateTime.Now.AddYears(2), _timeProvider);
 
-        return Order.New(_timeProvider, address, address, 1, new FullName("Dwayne", "Rock", "Johnson"), "username22", BuyerEmail, paymentMethod);
+        return Order.New(new SnowflakeId(42), _timeProvider, address, address, 1, new FullName("Dwayne", "Rock", "Johnson"), "username22", BuyerEmail, paymentMethod);
     }
 
     private sealed class RecordingCache(List<string> calls, Exception failWith = null) : HybridCache

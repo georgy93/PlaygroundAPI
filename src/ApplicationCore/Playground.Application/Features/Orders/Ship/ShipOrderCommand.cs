@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.Features.Orders.Ship;
 
-public sealed record ShipOrderCommand(int OrderNumber) : IRequest, ITransactionalCommand
+public sealed record ShipOrderCommand(long OrderNumber) : IRequest, ITransactionalCommand
 {
     internal sealed class ShipOrderCommandHandler : IRequestHandler<ShipOrderCommand>
     {

@@ -5,12 +5,14 @@ using Ardalis.GuardClauses;
 using Domain.Entities;
 using Domain.Entities.Aggregates.OrderAggregate;
 using Domain.SeedWork;
+using Domain.ValueObjects;
 using Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Data;
 using System.Reflection;
+using ValueConverters;
 
 /// <summary>
 /// Add-Migration Initial
@@ -169,6 +171,9 @@ public sealed class AppDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWo
 
         base.OnModelCreating(builder);
     }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        => configurationBuilder.Properties<SnowflakeId>().HaveConversion<SnowflakeIdConverter>();
 
     private async Task DisposeTransactionAsync()
     {

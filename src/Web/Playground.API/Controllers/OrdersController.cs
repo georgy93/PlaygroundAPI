@@ -42,11 +42,11 @@ public class OrdersController : BaseController
     [ProducesResponseType(typeof(GetOrderByIdQueryResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
-    public async Task<GetOrderByIdQueryResult> GetOrderAsync(int orderId, CancellationToken cancellationToken)
+    public async Task<GetOrderByIdQueryResult> GetOrderAsync(long orderId, CancellationToken cancellationToken)
         => await Mediator.Send(new GetOrderByIdQuery(orderId), cancellationToken);
 
     [HttpPost(ApiRoutes.Orders.Create)]
-    [ProducesResponseType(typeof(int), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(long), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> PlaceOrderAsync(CreateOrderCommand command, CancellationToken cancellationToken)
@@ -73,7 +73,7 @@ public class OrdersController : BaseController
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> SetAwaitingValidationAsync(int orderId, CancellationToken cancellationToken)
+    public async Task<IActionResult> SetAwaitingValidationAsync(long orderId, CancellationToken cancellationToken)
         => await ChangeStatusAsync(new SetAwaitingValidationOrderStatusCommand(orderId), cancellationToken);
 
     /// <summary>
@@ -84,7 +84,7 @@ public class OrdersController : BaseController
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> SetStockConfirmedAsync(int orderId, CancellationToken cancellationToken)
+    public async Task<IActionResult> SetStockConfirmedAsync(long orderId, CancellationToken cancellationToken)
         => await ChangeStatusAsync(new SetStockConfirmedOrderStatusCommand(orderId), cancellationToken);
 
     /// <summary>
@@ -98,7 +98,7 @@ public class OrdersController : BaseController
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> SetStockRejectedAsync(int orderId, [FromBody] IReadOnlyCollection<int> rejectedProductIds, CancellationToken cancellationToken)
+    public async Task<IActionResult> SetStockRejectedAsync(long orderId, [FromBody] IReadOnlyCollection<int> rejectedProductIds, CancellationToken cancellationToken)
         => await ChangeStatusAsync(new SetStockRejectedOrderStatusCommand { OrderNumber = orderId, OrderStockItems = rejectedProductIds }, cancellationToken);
 
     /// <summary>
@@ -109,7 +109,7 @@ public class OrdersController : BaseController
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> SetPaidAsync(int orderId, CancellationToken cancellationToken)
+    public async Task<IActionResult> SetPaidAsync(long orderId, CancellationToken cancellationToken)
         => await ChangeStatusAsync(new SetPaidOrderStatusCommand(orderId), cancellationToken);
 
     /// <summary>
@@ -120,7 +120,7 @@ public class OrdersController : BaseController
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> ShipOrderAsync(int orderId, CancellationToken cancellationToken)
+    public async Task<IActionResult> ShipOrderAsync(long orderId, CancellationToken cancellationToken)
         => await ChangeStatusAsync(new ShipOrderCommand(orderId), cancellationToken);
 
     /// <summary>
@@ -131,7 +131,7 @@ public class OrdersController : BaseController
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> CancelOrderAsync(int orderId, CancellationToken cancellationToken)
+    public async Task<IActionResult> CancelOrderAsync(long orderId, CancellationToken cancellationToken)
         => await ChangeStatusAsync(new CancelOrderCommand(orderId), cancellationToken);
 
     private async Task<IActionResult> ChangeStatusAsync(IRequest command, CancellationToken cancellationToken)

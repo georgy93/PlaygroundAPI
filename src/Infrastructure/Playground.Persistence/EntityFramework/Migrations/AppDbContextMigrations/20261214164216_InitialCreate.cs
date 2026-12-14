@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Playground.Persistence.EntityFramework.Migrations.AppDbContextMigrations;
 
 /// <inheritdoc />
-public partial class _20261211122159_InitialCreate : Migration
+public partial class _20261214164216_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -16,11 +16,6 @@ public partial class _20261211122159_InitialCreate : Migration
 
         migrationBuilder.CreateSequence(
             name: "buyerseq",
-            schema: "playground",
-            incrementBy: 10);
-
-        migrationBuilder.CreateSequence(
-            name: "orderseq",
             schema: "playground",
             incrementBy: 10);
 
@@ -86,7 +81,7 @@ public partial class _20261211122159_InitialCreate : Migration
             schema: "playground",
             columns: table => new
             {
-                Id = table.Column<int>(type: "int", nullable: false),
+                Id = table.Column<long>(type: "bigint", nullable: false),
                 BuyerId = table.Column<long>(type: "bigint", nullable: false),
                 BuyerEmail = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
                 PaymentMethodId = table.Column<long>(type: "bigint", nullable: false),
@@ -113,18 +108,19 @@ public partial class _20261211122159_InitialCreate : Migration
             name: "RefreshTokens",
             columns: table => new
             {
-                Token = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                Id = table.Column<int>(type: "int", nullable: false),
-                JwtId = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                Id = table.Column<int>(type: "int", nullable: false)
+                    .Annotation("SqlServer:Identity", "1, 1"),
+                TokenHash = table.Column<string>(type: "char(64)", unicode: false, fixedLength: true, maxLength: 64, nullable: false),
+                JwtId = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                UserId = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: false),
                 CreationDate = table.Column<DateTime>(type: "datetime2", nullable: false),
                 ExpiryDate = table.Column<DateTime>(type: "datetime2", nullable: false),
                 Used = table.Column<bool>(type: "bit", nullable: false),
-                Invalidated = table.Column<bool>(type: "bit", nullable: false),
-                UserId = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                Invalidated = table.Column<bool>(type: "bit", nullable: false)
             },
             constraints: table =>
             {
-                table.PrimaryKey("PK_RefreshTokens", x => x.Token);
+                table.PrimaryKey("PK_RefreshTokens", x => x.Id);
             });
 
         migrationBuilder.CreateTable(
@@ -283,7 +279,7 @@ public partial class _20261211122159_InitialCreate : Migration
                 ProductName = table.Column<string>(type: "nvarchar(max)", nullable: true),
                 UnitPrice = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                 Units = table.Column<int>(type: "int", nullable: false),
-                OrderId = table.Column<int>(type: "int", nullable: true)
+                OrderId = table.Column<long>(type: "bigint", nullable: true)
             },
             constraints: table =>
             {
@@ -360,6 +356,28 @@ public partial class _20261211122159_InitialCreate : Migration
             name: "IX_PaymentMethod_BuyerId",
             table: "PaymentMethod",
             column: "BuyerId");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_RefreshTokens_ExpiryDate",
+            table: "RefreshTokens",
+            column: "ExpiryDate");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_RefreshTokens_JwtId",
+            table: "RefreshTokens",
+            column: "JwtId",
+            unique: true);
+
+        migrationBuilder.CreateIndex(
+            name: "IX_RefreshTokens_TokenHash",
+            table: "RefreshTokens",
+            column: "TokenHash",
+            unique: true);
+
+        migrationBuilder.CreateIndex(
+            name: "IX_RefreshTokens_UserId",
+            table: "RefreshTokens",
+            column: "UserId");
     }
 
     /// <inheritdoc />
@@ -408,10 +426,6 @@ public partial class _20261211122159_InitialCreate : Migration
 
         migrationBuilder.DropSequence(
             name: "buyerseq",
-            schema: "playground");
-
-        migrationBuilder.DropSequence(
-            name: "orderseq",
             schema: "playground");
     }
 }

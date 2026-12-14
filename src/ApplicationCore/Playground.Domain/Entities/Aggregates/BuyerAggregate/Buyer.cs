@@ -31,7 +31,7 @@ public class Buyer : AggregateRootBase<long>
                                                   string securityNumber,
                                                   string cardHolderName,
                                                   DateTime expiration,
-                                                  int orderId,
+                                                  SnowflakeId orderId,
                                                   TimeProvider timeProvider)
     {
         Guard.Against.Null(cardType);

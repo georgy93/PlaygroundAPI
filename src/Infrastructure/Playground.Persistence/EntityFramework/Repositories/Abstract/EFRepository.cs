@@ -22,7 +22,7 @@ internal closed class EFRepository<TKey, TEntity> : IRepository<TKey, TEntity>
 
     public async ValueTask AddAsync(TEntity entity) => await DbSet.AddAsync(entity);
 
-    public async ValueTask<bool> ExistsAsync(TKey id, CancellationToken cancellationToken) => await DbSet.FindAsync([id], cancellationToken) != null;
+    public virtual async ValueTask<bool> ExistsAsync(TKey id, CancellationToken cancellationToken) => await DbSet.FindAsync([id], cancellationToken) != null;
 
     public abstract Task<TEntity> LoadAsync(TKey id, CancellationToken cancellationToken);
 }

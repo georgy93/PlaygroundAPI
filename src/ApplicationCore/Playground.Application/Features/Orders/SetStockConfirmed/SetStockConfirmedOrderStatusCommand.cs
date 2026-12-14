@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.Features.Orders.SetStockConfirmed;
 
-public sealed record SetStockConfirmedOrderStatusCommand(int OrderNumber) : IRequest, ITransactionalCommand
+public sealed record SetStockConfirmedOrderStatusCommand(long OrderNumber) : IRequest, ITransactionalCommand
 {
     internal sealed class SetStockConfirmedOrderStatusCommandHandler : IRequestHandler<SetStockConfirmedOrderStatusCommand>
     {

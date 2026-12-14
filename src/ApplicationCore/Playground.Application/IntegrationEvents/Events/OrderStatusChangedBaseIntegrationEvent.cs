@@ -2,7 +2,7 @@
 
 internal closed record OrderStatusChangedBaseIntegrationEvent : IntegrationEvent
 {
-    public int OrderId { get; init; }
+    public long OrderId { get; init; }
 
     public string OrderStatus { get; init; }
 

@@ -2,7 +2,7 @@ namespace Playground.Application.Features.Orders.GetAll;
 
 public sealed record GetOrdersQueryResult
 {
-    public int OrderNumber { get; init; }
+    public long OrderNumber { get; init; }
 
     public DateTime Date { get; init; }
 

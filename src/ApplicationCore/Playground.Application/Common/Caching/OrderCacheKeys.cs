@@ -4,5 +4,5 @@ internal static class OrderCacheKeys
 {
     public const string Tag = "orders";
 
-    public static string ById(int orderId) => $"order:{orderId}";
+    public static string ById(long orderId) => $"order:{orderId}";
 }

@@ -15,7 +15,7 @@ public sealed class AuthenticationTests : IntegrationTest
     public async Task Protected_Endpoint_Without_Token_Returns_Unauthorized()
     {
         // Act
-        var response = await TestClient.GetAsync(ApiRoutes.Orders.Get.Replace("{orderId:int}", "1"), TestCancellationToken);
+        var response = await TestClient.GetAsync(ApiRoutes.Orders.Get.Replace("{orderId:long}", "1"), TestCancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);

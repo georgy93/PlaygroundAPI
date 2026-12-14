@@ -34,7 +34,7 @@ public class BuyerTests
     {
         //Arrange    
         var alias = "fakeAlias";
-        var orderId = 1;
+        var orderId = new SnowflakeId(1);
         var cardType = CardType.MasterCard;
         var cardNumber = "12";
         var cardSecurityNumber = "123";
@@ -61,7 +61,7 @@ public class BuyerTests
         var securityNumber = "1234";
         var cardHolderName = "FakeHolderNAme";
         var expiration = DateTime.Now.AddYears(1);
-        var orderId = 1;
+        var orderId = new SnowflakeId(1);
         var buyer = new Buyer(DefaultUserId, DefaultEmail, DefaultFullName);
 
         //Act

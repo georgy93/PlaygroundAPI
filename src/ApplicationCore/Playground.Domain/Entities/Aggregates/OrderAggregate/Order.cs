@@ -2,7 +2,7 @@
 
 using Events;
 
-public class Order : AggregateRootBase<int>
+public class Order : AggregateRootBase<SnowflakeId>
 {
     private readonly HashSet<OrderItem> _orderItems;
 
@@ -15,10 +15,11 @@ public class Order : AggregateRootBase<int>
         _isDraft = false;
     }
 
-    internal Order(TimeProvider timeProvider, Address shippingAddress, Address billingAddress, long buyerId, FullName buyerName, string username, string buyerEmail,
-        PaymentMethod paymentMethod)
+    internal Order(SnowflakeId id, TimeProvider timeProvider, Address shippingAddress, Address billingAddress, long buyerId, FullName buyerName, string username,
+        string buyerEmail, PaymentMethod paymentMethod)
         : this()
     {
+        Id = Guard.Against.Default(id);
         ShippingAddress = Guard.Against.Null(shippingAddress);
         BillingAddress = Guard.Against.Null(billingAddress);
         OrderDate = Guard.Against.Null(timeProvider).GetUtcNow().UtcDateTime;
@@ -32,9 +33,9 @@ public class Order : AggregateRootBase<int>
 
     public static Order NewDraft() => new() { _isDraft = true };
 
-    public static Order New(TimeProvider timeProvider, Address shippingAddress, Address billingAddress, long buyerId, FullName buyerName, string username,
-        string buyerEmail, PaymentMethod paymentMethod)
-        => new(timeProvider, shippingAddress, billingAddress, buyerId, buyerName, username, buyerEmail, paymentMethod);
+    public static Order New(SnowflakeId id, TimeProvider timeProvider, Address shippingAddress, Address billingAddress, long buyerId, FullName buyerName,
+        string username, string buyerEmail, PaymentMethod paymentMethod)
+        => new(id, timeProvider, shippingAddress, billingAddress, buyerId, buyerName, username, buyerEmail, paymentMethod);
 
     public long BuyerId { get; private set; }
 

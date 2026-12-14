@@ -2,7 +2,7 @@
 
 public sealed record GetOrderByIdQueryResult
 {
-    public int OrderNumber { get; init; }
+    public long OrderNumber { get; init; }
 
     public DateTime Date { get; init; }
 

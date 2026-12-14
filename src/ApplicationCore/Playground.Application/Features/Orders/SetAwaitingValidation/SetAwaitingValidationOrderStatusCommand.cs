@@ -1,6 +1,6 @@
 ﻿namespace Playground.Application.Features.Orders.SetAwaitingValidation;
 
-public sealed record SetAwaitingValidationOrderStatusCommand(int OrderNumber) : IRequest, ITransactionalCommand
+public sealed record SetAwaitingValidationOrderStatusCommand(long OrderNumber) : IRequest, ITransactionalCommand
 {
     internal sealed class SetAwaitingValidationOrderStatusCommandHandler : IRequestHandler<SetAwaitingValidationOrderStatusCommand>
     {

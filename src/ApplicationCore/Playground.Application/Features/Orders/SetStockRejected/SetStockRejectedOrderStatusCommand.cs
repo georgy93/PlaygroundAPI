@@ -2,7 +2,7 @@
 
 public sealed record SetStockRejectedOrderStatusCommand : IRequest, ITransactionalCommand
 {
-    public int OrderNumber { get; init; }
+    public long OrderNumber { get; init; }
 
     public IEnumerable<int> OrderStockItems { get; init; } = [];
 

@@ -272,5 +272,5 @@ public class OrdersControllerTests : IntegrationTest
         return await TestClient.SendAsync(request, TestCancellationToken);
     }
 
-    private static string OrderRoute(string route, int orderId) => route.Replace("{orderId:int}", orderId.ToString());
+    private static string OrderRoute(string route, long orderId) => route.Replace("{orderId:long}", orderId.ToString());
 }
