@@ -1,5 +1,6 @@
 ﻿namespace Playground.Infrastructure.Services.Background;
 
+using Application.Interfaces;
 using Confluent.Kafka;
 using Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,10 +12,17 @@ internal sealed class KafkaProducerBackgroundService : SingleInstanceBackgroundS
     private const string Topic = "ping-pong";
 
     private readonly IProducer<Null, Ping> _producer;
+    private readonly IIdGenerator _idGenerator;
+    private readonly TimeProvider _timeProvider;
+    private readonly ILogger _logger;
 
-    public KafkaProducerBackgroundService(IServiceScopeFactory scopeFactory, ILogger<KafkaProducerBackgroundService> logger)
+    public KafkaProducerBackgroundService(IServiceScopeFactory scopeFactory, IIdGenerator idGenerator, TimeProvider timeProvider, ILogger<KafkaProducerBackgroundService> logger)
         : base(scopeFactory, logger)
     {
+        _idGenerator = idGenerator;
+        _timeProvider = timeProvider;
+        _logger = logger;
+
         var cfg = new ProducerConfig
         {
             BootstrapServers = "kafka:9092",
@@ -37,9 +45,11 @@ internal sealed class KafkaProducerBackgroundService : SingleInstanceBackgroundS
 
     protected override async Task ExecuteOnceAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
-        var ping = new Ping(Random.Shared.Next(1, 101), DateTime.UtcNow);
+        var ping = new Ping(_idGenerator.NewId(), _timeProvider.GetUtcNow().UtcDateTime);
 
         await _producer.ProduceAsync(Topic, new Message<Null, Ping> { Value = ping }, cancellationToken);
+
+        _logger.LogKafkaPing(ping.Id);
     }
 
     public override void Dispose()

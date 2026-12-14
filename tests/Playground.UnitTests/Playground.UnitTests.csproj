@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ApplicationCore\Playground.Domain\Playground.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructure\Playground.Infrastructure\Playground.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

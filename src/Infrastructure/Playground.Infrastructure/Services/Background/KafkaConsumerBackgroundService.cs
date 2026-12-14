@@ -81,9 +81,9 @@ internal sealed class KafkaConsumerBackgroundService : BackgroundService
     {
         try
         {
-            var delayMs = DateTimeOffset.Now.Subtract(ping.CreatedAt).TotalSeconds;
+            var delayMs = DateTimeOffset.UtcNow.Subtract(ping.CreatedAt).TotalMilliseconds;
 
-            _logger.LogKafkaPong(ping.Number, delayMs);
+            _logger.LogKafkaPong(ping.Id, delayMs);
         }
         catch (Exception ex)
         {

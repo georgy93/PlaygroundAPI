@@ -1,5 +1,6 @@
 namespace Playground.Infrastructure.Logging;
 
+using Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
 
 internal static partial class InfrastructureLog
@@ -70,8 +71,11 @@ internal static partial class InfrastructureLog
     [LoggerMessage(LogLevel.Error, "Consumer for topic '{Topic}'. Error: {ErrorReason}")]
     public static partial void LogKafkaConsumeFailed(this ILogger logger, Exception exception, string topic, string errorReason);
 
-    [LoggerMessage(LogLevel.Information, "Pong for {Number} after {DelayMs} ms delay")]
-    public static partial void LogKafkaPong(this ILogger logger, int number, double delayMs);
+    [LoggerMessage(LogLevel.Information, "Ping {Id}")]
+    public static partial void LogKafkaPing(this ILogger logger, long id);
+
+    [LoggerMessage(LogLevel.Information, "Pong {Id} after {DelayMs} ms delay")]
+    public static partial void LogKafkaPong(this ILogger logger, long id, double delayMs);
 
     [LoggerMessage(LogLevel.Error, "Error occured")]
     public static partial void LogKafkaPongFailed(this ILogger logger, Exception exception);

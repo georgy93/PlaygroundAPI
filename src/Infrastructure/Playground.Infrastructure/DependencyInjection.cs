@@ -8,6 +8,7 @@ using DistributedLocking;
 using Email;
 using Identity;
 using Identity.Services;
+using IdGeneration;
 using Messaging.Integration;
 using Messaging.Rest.DelegatingHandlers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -46,6 +47,7 @@ public static class DependencyInjection
             .AddCustomAuthorization()
             .AddCustomRateLimiting(configuration)
             .AddServices()
+            .AddIdGeneration(configuration)
             .AddEmail(configuration)
             .AddMetrics(configuration)
             .AddBackgroundServices()
@@ -176,6 +178,14 @@ public static class DependencyInjection
             .AddSingleton<TimeProvider>(TimeProvider.System)
             
             .AddScoped<ICurrentUserService, CurrentUserService>();
+
+        private IServiceCollection AddIdGeneration(IConfiguration configuration)
+        {
+            var datacenterId = configuration.GetValue<int>("IdGenerator:DatacenterId");
+            var machineId = configuration.GetValue<int>("IdGenerator:MachineId");
+
+            return services.AddSingleton<IIdGenerator>(sp => new SnowflakeIdGenerator(datacenterId, machineId, sp.GetRequiredService<TimeProvider>()));
+        }
 
         private IServiceCollection AddBackgroundServices() => services
             .AddHostedService<KafkaConsumerBackgroundService>()
