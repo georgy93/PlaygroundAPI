@@ -43,6 +43,13 @@ public static class ApiRoutes
         public const string Cancel = OrderStatus + "/cancelled";
     }
 
+    public static class Notifications
+    {
+        private const string NotificationsControllerBase = Base + "/notifications";
+
+        public const string Stream = NotificationsControllerBase + "/stream";
+    }
+
     public static class Identity
     {
         private const string IdentityControlerBase = Base + "/identity";

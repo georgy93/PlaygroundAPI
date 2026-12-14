@@ -42,7 +42,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Startup>
             config.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
             config.AddInMemoryCollection(new Dictionary<string, string>
             {
-                ["RateLimiting:Store"] = "InMemory"
+                ["RateLimiting:Store"] = "InMemory",
+                ["Notifications:Transport"] = "InMemory"
             });
         });
 }

@@ -52,6 +52,15 @@ internal static partial class InfrastructureLog
     [LoggerMessage(LogLevel.Warning, "The rate limiting store is unavailable; requests are let through until it is back.")]
     public static partial void LogRateLimitStoreUnavailable(this ILogger logger, Exception exception);
 
+    [LoggerMessage(LogLevel.Warning, "Could not push a {NotificationType} notification.")]
+    public static partial void LogUserNotificationFailed(this ILogger logger, Exception exception, string notificationType);
+
+    [LoggerMessage(LogLevel.Warning, "Could not deliver a notification received from Redis.")]
+    public static partial void LogReceivedNotificationFailed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(LogLevel.Error, "Subscribing to the notifications channel failed; it is retried when the connection to Redis is restored.")]
+    public static partial void LogNotificationSubscriptionFailed(this ILogger logger, Exception exception);
+
     [LoggerMessage(LogLevel.Error, "Outgoing HTTP request failed: {Request}")]
     public static partial void LogOutgoingRequestFailed(this ILogger logger, Exception exception, string request);
 

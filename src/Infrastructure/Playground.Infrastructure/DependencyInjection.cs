@@ -16,6 +16,7 @@ using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using Notifications;
 using Observability;
 using Playground.Domain.Services;
 using Playground.Messaging.Kafka;
@@ -51,7 +52,8 @@ public static class DependencyInjection
             .AddGateways()
             .AddKafkaMessaging()
             .AddRabbitMqMessaging(configuration)
-            .AddIntegrationEventsMessaging();
+            .AddIntegrationEventsMessaging()
+            .AddNotifications(configuration);
 
         private IServiceCollection AddCaching(IConfiguration configuration)
         {
