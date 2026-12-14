@@ -20,4 +20,8 @@
     <ProjectReference Include="..\Playground.Utils\Playground.Utils.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Playground.UnitTests" />
+  </ItemGroup>
+
 </Project>

@@ -1,3 +1,3 @@
 ﻿namespace Playground.Domain.Events;
 
-public sealed record OrderStatusChangedToPaidDomainEvent(int OrderId, IEnumerable<OrderItem> OrderItems) : INotification;
+public sealed record OrderStatusChangedToPaidDomainEvent(Order Order) : INotification;

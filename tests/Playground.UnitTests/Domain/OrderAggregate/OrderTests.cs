@@ -93,6 +93,21 @@ public class OrderTests
     }
 
     [Fact]
+    public void Cancel_Order_When_Stock_Is_Rejected_Should_Raise_The_Cancelled_Event()
+    {
+        // Arrange
+        var order = Order.New(_timeProvider, DefaultShippingAddress, DefaultBillingAddress, DefaultBuyerId, DefaultBuyerFullName, DefaultUserName, DefaultBuyerEmail, _defaultPaymentMethod);
+
+        // Act
+        order.SetAwaitingValidationStatus();
+        order.SetCancelledStatusWhenStockIsRejected([1]);
+
+        // Assert
+        Assert.Equal(OrderStatus.Cancelled, order.OrderStatus);
+        Assert.Contains(order.DomainEvents, ev => ev is OrderCancelledDomainEvent e && e.Order == order);
+    }
+
+    [Fact]
     public void Cancel_Order_When_Paid_Should_Throw_Exceptio()
     {
         // Arrange

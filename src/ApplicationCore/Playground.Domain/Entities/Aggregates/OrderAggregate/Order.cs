@@ -86,7 +86,7 @@ public class Order : AggregateRootBase<int>
 
         ChangeStatus(OrderStatus.AwaitingValidation);
 
-        AddDomainEvent(new OrderStatusChangedToAwaitingValidationDomainEvent(Id, _orderItems));
+        AddDomainEvent(new OrderStatusChangedToAwaitingValidationDomainEvent(this));
         AddOrderChangedDomainEvent();
     }
 
@@ -98,7 +98,7 @@ public class Order : AggregateRootBase<int>
         ChangeStatus(OrderStatus.StockConfirmed);
         _description = "All the items were confirmed with available stock.";
 
-        AddDomainEvent(new OrderStatusChangedToStockConfirmedDomainEvent(Id));
+        AddDomainEvent(new OrderStatusChangedToStockConfirmedDomainEvent(this));
         AddOrderChangedDomainEvent();
     }
 
@@ -110,7 +110,7 @@ public class Order : AggregateRootBase<int>
         ChangeStatus(OrderStatus.Paid);
         _description = "The payment was performed at a simulated \"American Bank checking bank account ending on XX35071\"";
 
-        AddDomainEvent(new OrderStatusChangedToPaidDomainEvent(Id, OrderItems));
+        AddDomainEvent(new OrderStatusChangedToPaidDomainEvent(this));
         AddOrderChangedDomainEvent();
     }
 
@@ -153,6 +153,7 @@ public class Order : AggregateRootBase<int>
 
         _description = $"The product items don't have stock: ({itemsStockRejectedDescription}).";
 
+        AddDomainEvent(new OrderCancelledDomainEvent(this));
         AddOrderChangedDomainEvent();
     }
 
