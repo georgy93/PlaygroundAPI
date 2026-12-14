@@ -13,8 +13,8 @@ internal sealed class RedisUserNotifier(IConnectionMultiplexer redis, IOptions<N
     {
         try
         {
-            var payload = JsonSerializer.SerializeToElement(payload, JsonSerializerOptions.Web);
-            var notification = new NotificationMessage(userEmail, type, payload);
+            var data = JsonSerializer.SerializeToElement(payload, JsonSerializerOptions.Web);
+            var notification = new NotificationMessage(userEmail, type, data);
             var message = JsonSerializer.Serialize(notification, JsonSerializerOptions.Web);
 
             var subscriber = redis.GetSubscriber();
