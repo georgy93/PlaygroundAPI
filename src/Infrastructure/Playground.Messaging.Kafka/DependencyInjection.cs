@@ -6,11 +6,11 @@ public static class DependencyInjection
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddKafkaMessaging()
+        public IServiceCollection AddKafkaMessaging(string bootstrapServers)
         {
             var healthCheckProducerConfiguration = new ProducerConfig
             {
-                BootstrapServers = "kafka:9092",
+                BootstrapServers = bootstrapServers,
                 MessageSendMaxRetries = 0,
                 MessageTimeoutMs = 1500,
                 RequestTimeoutMs = 1500,

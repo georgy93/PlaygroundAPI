@@ -20,7 +20,7 @@ public class PaymentMethodTests
         var cardNumber = "124";
         var securityNumber = "1234";
         var cardHolderName = "FakeHolderNAme";
-        var expiration = DateTime.Now.AddYears(1);
+        var expiration = _timeProvider.GetUtcNow().UtcDateTime.AddYears(1);
 
         //Act
         var paymentMethod = new PaymentMethod(cardType, alias, cardNumber, securityNumber, cardHolderName, expiration, _timeProvider);
@@ -44,7 +44,7 @@ public class PaymentMethodTests
         var cardNumber = "124";
         var securityNumber = "1234";
         var cardHolderName = "FakeHolderNAme";
-        var expiration = DateTime.Now.AddYears(-1);
+        var expiration = _timeProvider.GetUtcNow().UtcDateTime.AddYears(-1);
 
         //Act - Assert
         Assert.Throws<CardExpiredException>(() => new PaymentMethod(cardType, alias, cardNumber, securityNumber, cardHolderName, expiration, _timeProvider));
@@ -59,7 +59,7 @@ public class PaymentMethodTests
         var cardNumber = "124";
         var securityNumber = "1234";
         var cardHolderName = "FakeHolderNAme";
-        var expiration = DateTime.Now.AddYears(1);
+        var expiration = _timeProvider.GetUtcNow().UtcDateTime.AddYears(1);
         var paymentMethod = new PaymentMethod(cardType, alias, cardNumber, securityNumber, cardHolderName, expiration, _timeProvider);
 
         //Act

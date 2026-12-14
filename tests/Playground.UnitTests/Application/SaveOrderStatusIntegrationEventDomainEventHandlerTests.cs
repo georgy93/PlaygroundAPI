@@ -77,7 +77,7 @@ public class SaveOrderStatusIntegrationEventDomainEventHandlerTests
     private Order NewOrder()
     {
         var address = new Address("lala st.", "NY", "NY", "USA", "232");
-        var paymentMethod = new PaymentMethod(CardType.Visa, "dada", "23232", "212", "Hahao", DateTime.Now.AddYears(2), _timeProvider);
+        var paymentMethod = new PaymentMethod(CardType.Visa, "dada", "23232", "212", "Hahao", _timeProvider.GetUtcNow().UtcDateTime.AddYears(2), _timeProvider);
         var order = Order.New(new SnowflakeId(OrderId), _timeProvider, address, address, BuyerId, BuyerName, "username22", "dwayne.johnson@example.com", paymentMethod);
 
         order.AddOrderItem(productId: 7, "Book", unitPrice: 10, discount: 0, new Uri("https://example.com/book.png"), units: 3);

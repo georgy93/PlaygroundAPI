@@ -39,7 +39,7 @@ public class BuyerTests
         var cardNumber = "12";
         var cardSecurityNumber = "123";
         var cardHolderName = "FakeName";
-        var cardExpiration = DateTime.Now.AddYears(1);
+        var cardExpiration = _timeProvider.GetUtcNow().UtcDateTime.AddYears(1);
         var buyer = new Buyer(DefaultUserId, DefaultEmail, DefaultFullName);
 
         //Act 
@@ -60,7 +60,7 @@ public class BuyerTests
         var cardNumber = "124";
         var securityNumber = "1234";
         var cardHolderName = "FakeHolderNAme";
-        var expiration = DateTime.Now.AddYears(1);
+        var expiration = _timeProvider.GetUtcNow().UtcDateTime.AddYears(1);
         var orderId = new SnowflakeId(1);
         var buyer = new Buyer(DefaultUserId, DefaultEmail, DefaultFullName);
 

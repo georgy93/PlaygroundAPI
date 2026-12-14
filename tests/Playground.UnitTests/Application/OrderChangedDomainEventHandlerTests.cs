@@ -44,7 +44,7 @@ public class OrderChangedDomainEventHandlerTests
     private Order NewOrder()
     {
         var address = new Address("lala st.", "NY", "NY", "USA", "232");
-        var paymentMethod = new PaymentMethod(CardType.Visa, "dada", "23232", "212", "Hahao", DateTime.Now.AddYears(2), _timeProvider);
+        var paymentMethod = new PaymentMethod(CardType.Visa, "dada", "23232", "212", "Hahao", _timeProvider.GetUtcNow().UtcDateTime.AddYears(2), _timeProvider);
 
         return Order.New(new SnowflakeId(42), _timeProvider, address, address, 1, new FullName("Dwayne", "Rock", "Johnson"), "username22", BuyerEmail, paymentMethod);
     }

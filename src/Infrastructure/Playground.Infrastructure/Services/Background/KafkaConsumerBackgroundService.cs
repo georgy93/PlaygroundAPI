@@ -2,6 +2,7 @@
 
 using Confluent.Kafka;
 using Domain.ValueObjects;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Playground.Messaging.Kafka.Serialization.Json;
@@ -12,12 +13,12 @@ internal sealed class KafkaConsumerBackgroundService : BackgroundService
     private readonly string _topic;
     private readonly IConsumer<Null, Ping> _consumer;
 
-    public KafkaConsumerBackgroundService(ILogger<KafkaConsumerBackgroundService> logger)
+    public KafkaConsumerBackgroundService(IConfiguration configuration, ILogger<KafkaConsumerBackgroundService> logger)
     {
         var consumerConfig = new ConsumerConfig
         {
             EnableAutoCommit = false,
-            BootstrapServers = "kafka:9092",
+            BootstrapServers = configuration.GetConnectionString("Kafka"),
             GroupId = $"PongConsumer-{Guid.NewGuid()}",
             AutoOffsetReset = AutoOffsetReset.Earliest,
             FetchWaitMaxMs = 1,

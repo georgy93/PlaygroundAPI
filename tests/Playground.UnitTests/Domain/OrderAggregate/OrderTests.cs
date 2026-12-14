@@ -18,7 +18,7 @@ public class OrderTests
     public OrderTests()
     {
         _timeProvider = new FakeTimeProvider();
-        _defaultPaymentMethod = new PaymentMethod(CardType.Visa, "dada", "23232", "212", "Hahao", DateTime.Now.AddYears(2), _timeProvider);
+        _defaultPaymentMethod = new PaymentMethod(CardType.Visa, "dada", "23232", "212", "Hahao", _timeProvider.GetUtcNow().UtcDateTime.AddYears(2), _timeProvider);
     }
 
     [Fact]
@@ -185,7 +185,7 @@ public class OrderTests
 
         // Assert
         Assert.Single(order.OrderItems);
-        Assert.Contains(order.OrderItems, x => x.Id == order.Id);
+        Assert.Contains(order.OrderItems, x => x.ProductId == productId);
     }
 
     [Theory]
@@ -210,7 +210,7 @@ public class OrderTests
         // Assert
         Assert.Single(order.OrderItems);
 
-        var updatedOrderItem = order.OrderItems.Single(x => x.Id == order.Id);
+        var updatedOrderItem = order.OrderItems.Single(x => x.ProductId == productId);
 
         Assert.Equal(newDiscount, updatedOrderItem.Discount);
         Assert.Equal(expectedQuantity, updatedOrderItem.Units);

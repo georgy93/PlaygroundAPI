@@ -3,6 +3,7 @@
 using Application.Interfaces;
 using Confluent.Kafka;
 using Domain.ValueObjects;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Playground.Messaging.Kafka.Serialization.Json;
@@ -16,7 +17,7 @@ internal sealed class KafkaProducerBackgroundService : SingleInstanceBackgroundS
     private readonly TimeProvider _timeProvider;
     private readonly ILogger _logger;
 
-    public KafkaProducerBackgroundService(IServiceScopeFactory scopeFactory, IIdGenerator idGenerator, TimeProvider timeProvider, ILogger<KafkaProducerBackgroundService> logger)
+    public KafkaProducerBackgroundService(IServiceScopeFactory scopeFactory, IIdGenerator idGenerator, TimeProvider timeProvider, IConfiguration configuration, ILogger<KafkaProducerBackgroundService> logger)
         : base(scopeFactory, logger)
     {
         _idGenerator = idGenerator;
@@ -25,7 +26,7 @@ internal sealed class KafkaProducerBackgroundService : SingleInstanceBackgroundS
 
         var cfg = new ProducerConfig
         {
-            BootstrapServers = "kafka:9092",
+            BootstrapServers = configuration.GetConnectionString("Kafka"),
             ClientId = "PingProducer",
             LingerMs = 0,
             Acks = Acks.None,

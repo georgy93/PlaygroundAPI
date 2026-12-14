@@ -52,7 +52,7 @@ public static class DependencyInjection
             .AddMetrics(configuration)
             .AddBackgroundServices()
             .AddGateways()
-            .AddKafkaMessaging()
+            .AddKafkaMessaging(configuration.GetConnectionString("Kafka"))
             .AddRabbitMqMessaging(configuration)
             .AddIntegrationEventsMessaging()
             .AddNotifications(configuration);
