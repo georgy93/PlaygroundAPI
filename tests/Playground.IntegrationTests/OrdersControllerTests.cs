@@ -3,6 +3,7 @@ namespace Playground.IntegrationTests;
 using API;
 using Application.Features.Orders.CreateDraft;
 using Application.Features.Orders.GetAll;
+using Configuration;
 using Infrastructure.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +16,8 @@ using System.Threading.Tasks;
 using Xunit;
 using JsonContent = System.Net.Http.Json.JsonContent;
 
-public class OrdersControllerTests : IntegrationTest
+[Collection<OrdersCollection>]
+public class OrdersControllerTests(TestHost host) : IntegrationTest(host)
 {
     [Fact]
     public async Task Create_Draft_Returns_The_Priced_Items()

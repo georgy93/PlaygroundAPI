@@ -1,6 +1,7 @@
 namespace Playground.IntegrationTests;
 
 using API;
+using Configuration;
 using Infrastructure.Identity;
 using Infrastructure.Identity.Models;
 using System;
@@ -9,7 +10,8 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using Xunit;
 
-public sealed class AuthenticationTests : IntegrationTest
+[Collection<IdentityCollection>]
+public sealed class AuthenticationTests(TestHost host) : IntegrationTest(host)
 {
     [Fact]
     public async Task Protected_Endpoint_Without_Token_Returns_Unauthorized()

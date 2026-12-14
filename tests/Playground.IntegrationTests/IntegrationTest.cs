@@ -12,34 +12,23 @@ using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 
-public closed class IntegrationTest : IDisposable
+public closed class IntegrationTest(TestHost host) : IAsyncLifetime
 {
-    protected IntegrationTest()
+    private readonly TestHost _host = host;
+
+    protected HttpClient TestClient { get; } = host.CreateClient();
+
+    protected CancellationToken TestCancellationToken { get; } = TestContext.Current.CancellationToken;
+
+    protected WebApplicationFactory<Startup> WebApplicationFactory => _host;
+
+    public async ValueTask InitializeAsync() => await _host.ResetAsync(TestCancellationToken);
+
+    public ValueTask DisposeAsync()
     {
-        WebApplicationFactory = new CustomWebApplicationFactory();
-        TestClient = WebApplicationFactory.CreateClient();
-        TestCancellationToken = TestContext.Current.CancellationToken;
-    }
+        TestClient.Dispose();
 
-    protected HttpClient TestClient { get; }
-
-    protected CancellationToken TestCancellationToken { get; }
-
-    protected WebApplicationFactory<Startup> WebApplicationFactory { get; }
-
-    public virtual void Dispose()
-    {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-    protected virtual void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            WebApplicationFactory.Dispose();
-            TestClient.Dispose();
-        }
+        return ValueTask.CompletedTask;
     }
 
     protected async Task<AuthSuccessResponse> AuthenticateAsync(CancellationToken cancellationToken)
@@ -63,10 +52,5 @@ public closed class IntegrationTest : IDisposable
         }, cancellationToken);
 
         return await response.Content.ReadAsAsync<AuthSuccessResponse>(cancellationToken);
-    }
-
-    ~IntegrationTest()
-    {
-        Dispose(false);
     }
 }

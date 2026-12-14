@@ -2,6 +2,7 @@
 
 using API;
 using API.Controllers;
+using Configuration;
 using Extensions;
 using Infrastructure.Identity;
 using Infrastructure.Identity.Models;
@@ -13,7 +14,8 @@ using System.Net.Http.Json;
 using System.Threading.Tasks;
 using Xunit;
 
-public class IdentityControllerTests : IntegrationTest
+[Collection<IdentityCollection>]
+public class IdentityControllerTests(TestHost host) : IntegrationTest(host)
 {
     private readonly string CorrectPasswrod = "somePassword1234!";
 

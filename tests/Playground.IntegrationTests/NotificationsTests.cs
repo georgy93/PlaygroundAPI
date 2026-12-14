@@ -2,6 +2,7 @@ namespace Playground.IntegrationTests;
 
 using API;
 using Application.Common.Notifications;
+using Configuration;
 using Domain.Entities.Aggregates.BuyerAggregate;
 using Domain.Entities.Aggregates.OrderAggregate;
 using Domain.Events;
@@ -19,7 +20,8 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Xunit;
 
-public class NotificationsTests : IntegrationTest
+[Collection<NotificationsCollection>]
+public class NotificationsTests(TestHost host) : IntegrationTest(host)
 {
     [Fact]
     public async Task Streaming_Notifications_Requires_A_Signed_In_User()
@@ -37,6 +39,7 @@ public class NotificationsTests : IntegrationTest
         // Arrange
         var buyerEmail = NewEmail();
         var otherEmail = NewEmail();
+
         await using var buyer = await OpenStreamAsync(await RegisterAsync(buyerEmail));
         await using var other = await OpenStreamAsync(await RegisterAsync(otherEmail));
 
@@ -46,6 +49,7 @@ public class NotificationsTests : IntegrationTest
 
         var buyerOrder = NewOrder(1, buyerEmail);
         buyerOrder.SetAwaitingValidationStatus();
+
         var otherOrder = NewOrder(2, otherEmail.ToUpperInvariant());
         otherOrder.SetCancelledStatus();
 
@@ -55,11 +59,13 @@ public class NotificationsTests : IntegrationTest
 
         // Assert
         var buyerEvent = await buyer.NextAsync();
+
         Assert.Equal(OrderChangedNotification.Type, buyerEvent.EventType);
         Assert.Equal(OrderStatus.AwaitingValidation.Name, Deserialize(buyerEvent).Status);
 
         // The other user's first notification is about their own order, not the buyer's.
         var otherEvent = await other.NextAsync();
+
         Assert.Equal(OrderStatus.Cancelled.Name, Deserialize(otherEvent).Status);
     }
 
@@ -119,6 +125,7 @@ public class NotificationsTests : IntegrationTest
         {
             response.Dispose();
             client.Dispose();
+
             await events.DisposeAsync();
         }
     }

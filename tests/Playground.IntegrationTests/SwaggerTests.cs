@@ -3,6 +3,7 @@ namespace Playground.IntegrationTests;
 using API;
 using API.Swagger.Examples;
 using Application.Features.Orders.GetAll;
+using Configuration;
 using Infrastructure.Identity.Models;
 using System.Linq;
 using System.Net;
@@ -11,7 +12,8 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Xunit;
 
-public class SwaggerTests : IntegrationTest
+[Collection<SwaggerCollection>]
+public class SwaggerTests(TestHost host) : IntegrationTest(host)
 {
     [Fact]
     public async Task Swagger_Document_Describes_The_Orders_Query_Operation_With_Examples()
