@@ -28,8 +28,8 @@ internal sealed class IntegrationEventLogService : IIntegrationEventLogService, 
     {
         return RetrieveEventLogsBasedOnFilterAsync(
             e => e.TimesSent < maxAttempts
-                 && (e.PublishState == EventState.PublishedFailed
-                     || ((e.PublishState == EventState.NotPublished || e.PublishState == EventState.InProgress) && e.CreationTime < pendingCreatedBefore)),
+                 && (e.PublishState == EventState.PublishedFailed || ((e.PublishState == EventState.NotPublished || e.PublishState == EventState.InProgress)
+                 && e.CreationTime < pendingCreatedBefore)),
             cancellationToken,
             batchSize);
     }
