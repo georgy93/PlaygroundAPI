@@ -72,4 +72,37 @@ public class BuyerTests
         Assert.Equal(result1, result2);
         Assert.Single(buyer.PaymentMethods);
     }
+
+    [Fact]
+    public void New_Buyer_Should_Get_Order_Status_Emails()
+    {
+        //Act
+        var buyer = new Buyer(DefaultUserId, DefaultEmail, DefaultFullName);
+
+        //Assert
+        Assert.True(buyer.NotificationSettings.OrderStatusEmails);
+    }
+
+    [Fact]
+    public void ChangeNotificationSettings_Should_Replace_The_Settings()
+    {
+        //Arrange
+        var buyer = new Buyer(DefaultUserId, DefaultEmail, DefaultFullName);
+
+        //Act
+        buyer.ChangeNotificationSettings(new NotificationSettings(orderStatusEmails: false));
+
+        //Assert
+        Assert.False(buyer.NotificationSettings.OrderStatusEmails);
+    }
+
+    [Fact]
+    public void ChangeNotificationSettings_Without_Settings_Should_Fail()
+    {
+        //Arrange
+        var buyer = new Buyer(DefaultUserId, DefaultEmail, DefaultFullName);
+
+        //Act - Assert
+        Assert.Throws<ArgumentNullException>(() => buyer.ChangeNotificationSettings(null));
+    }
 }

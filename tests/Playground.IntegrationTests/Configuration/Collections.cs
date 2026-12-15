@@ -13,3 +13,6 @@ public sealed class NotificationsCollection : ICollectionFixture<TestHost>;
 
 [CollectionDefinition]
 public sealed class SwaggerCollection : ICollectionFixture<TestHost>;
+
+[CollectionDefinition]
+public sealed class EmailsCollection : ICollectionFixture<EmailsTestHost>;

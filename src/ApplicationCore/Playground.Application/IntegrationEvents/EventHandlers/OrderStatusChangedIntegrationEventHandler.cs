@@ -5,7 +5,10 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 
-internal sealed class OrderStatusChangedIntegrationEventHandler(IEmailService emailService, ILogger<OrderStatusChangedIntegrationEventHandler> logger)
+internal sealed class OrderStatusChangedIntegrationEventHandler(
+    IBuyerRepository buyerRepository,
+    IEmailService emailService,
+    ILogger<OrderStatusChangedIntegrationEventHandler> logger)
     : IIntegrationEventHandler<OrderStatusChangedIntegrationEvent>
 {
     public async Task Handle(OrderStatusChangedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
@@ -13,6 +16,15 @@ internal sealed class OrderStatusChangedIntegrationEventHandler(IEmailService em
         if (string.IsNullOrWhiteSpace(integrationEvent.BuyerEmail))
         {
             logger.LogOrderStatusEmailSkipped(integrationEvent.OrderId);
+            return;
+        }
+
+        var buyer = await buyerRepository.LoadAsync(integrationEvent.BuyerId, cancellationToken);
+
+        // An order can exist before its buyer record does; such a buyer gets the default settings.
+        if (!(buyer?.NotificationSettings ?? NotificationSettings.Default).OrderStatusEmails)
+        {
+            logger.LogOrderStatusEmailTurnedOff(integrationEvent.OrderId);
             return;
         }
 

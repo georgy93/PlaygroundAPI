@@ -17,7 +17,8 @@ internal sealed class BuyerConfiguration : IEntityTypeConfiguration<Buyer>
         builder
             .ConfigureFullName()
             .ConfigureEmail()
-            .ConfigureUserId();
+            .ConfigureUserId()
+            .ConfigureNotificationSettings();
     }
 }
 
@@ -52,6 +53,18 @@ internal static class BuyerBuilderExtensions
         builder.HasIndex(buyer => buyer.UserId)
             .HasDatabaseName("unique_buyers_user_id_idx")
             .IsUnique(true);
+
+        return builder;
+    }
+
+    // A complex type, not an owned one: owned instances are tracked by reference, so buyers could not share NotificationSettings.Default.
+    public static EntityTypeBuilder<Buyer> ConfigureNotificationSettings(this EntityTypeBuilder<Buyer> builder)
+    {
+        builder.ComplexProperty(buyer => buyer.NotificationSettings, settings =>
+        {
+            settings.IsRequired();
+            settings.Property(s => s.OrderStatusEmails).HasColumnName(nameof(NotificationSettings.OrderStatusEmails));
+        });
 
         return builder;
     }

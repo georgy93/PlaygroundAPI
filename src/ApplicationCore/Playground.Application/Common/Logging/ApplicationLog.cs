@@ -22,4 +22,7 @@ internal static partial class ApplicationLog
 
     [LoggerMessage(LogLevel.Information, "Sent the {OrderStatus} email for order {OrderId}.")]
     public static partial void LogOrderStatusEmailSent(this ILogger logger, string orderStatus, long orderId);
+
+    [LoggerMessage(LogLevel.Information, "The buyer of order {OrderId} turned order status emails off; no status email sent.")]
+    public static partial void LogOrderStatusEmailTurnedOff(this ILogger logger, long orderId);
 }

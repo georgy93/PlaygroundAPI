@@ -23,7 +23,11 @@ public class Buyer : AggregateRootBase<long>
 
     public Email Email { get; private set; }
 
+    public NotificationSettings NotificationSettings { get; private set; } = NotificationSettings.Default;
+
     public IEnumerable<PaymentMethod> PaymentMethods => _paymentMethods.AsReadOnly();
+
+    public void ChangeNotificationSettings(NotificationSettings settings) => NotificationSettings = Guard.Against.Null(settings);
 
     public PaymentMethod VerifyOrAddPaymentMethod(CardType cardType,
                                                   string alias,

@@ -2,6 +2,7 @@ namespace Playground.Application.IntegrationEvents.Events;
 
 internal sealed record OrderStatusChangedIntegrationEvent(
     long OrderId,
+    long BuyerId,
     string OrderStatus,
     string BuyerEmail,
     DateTime OrderDate,

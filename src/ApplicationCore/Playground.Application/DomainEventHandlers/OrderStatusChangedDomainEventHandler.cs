@@ -13,6 +13,7 @@ internal sealed class OrderStatusChangedDomainEventHandler(IOrderingIntegrationE
 
         await orderingIntegrationEventService.AddAndSaveEventAsync(new OrderStatusChangedIntegrationEvent(
             order.Id,
+            order.BuyerId,
             notification.OrderStatus.Name,
             order.BuyerEmail,
             order.OrderDate,

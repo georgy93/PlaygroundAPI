@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Playground.Persistence.EntityFramework.Migrations.AppDbContextMigrations;
 
 /// <inheritdoc />
-public partial class _20261214164216_InitialCreate : Migration
+public partial class _20261215104629_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -69,7 +69,8 @@ public partial class _20261214164216_InitialCreate : Migration
                 Surname = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: true),
                 LastName = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: true),
                 Email = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: true),
-                VersionId = table.Column<int>(type: "int", nullable: false)
+                VersionId = table.Column<int>(type: "int", nullable: false),
+                OrderStatusEmails = table.Column<bool>(type: "bit", nullable: false)
             },
             constraints: table =>
             {
