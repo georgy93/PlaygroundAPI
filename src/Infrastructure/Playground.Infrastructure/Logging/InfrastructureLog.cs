@@ -71,6 +71,15 @@ internal static partial class InfrastructureLog
     [LoggerMessage(LogLevel.Error, "Consumer for topic '{Topic}'. Error: {ErrorReason}")]
     public static partial void LogKafkaConsumeFailed(this ILogger logger, Exception exception, string topic, string errorReason);
 
+    [LoggerMessage(LogLevel.Warning, "Committing the offset after {TopicPartitionOffset} failed")]
+    public static partial void LogKafkaCommitFailed(this ILogger logger, Exception exception, string topicPartitionOffset);
+
+    [LoggerMessage(LogLevel.Information, "Ping {Id} was already processed within the deduplication window, skipping it")]
+    public static partial void LogKafkaDuplicateSkipped(this ILogger logger, long id);
+
+    [LoggerMessage(LogLevel.Warning, "Redis is unavailable, processing ping {Id} without the duplicate check")]
+    public static partial void LogKafkaDeduplicationUnavailable(this ILogger logger, Exception exception, long id);
+
     [LoggerMessage(LogLevel.Information, "Ping {Id}")]
     public static partial void LogKafkaPing(this ILogger logger, long id);
 

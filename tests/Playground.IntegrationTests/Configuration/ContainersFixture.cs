@@ -83,6 +83,7 @@ public sealed class ContainersFixture : IAsyncLifetime
             ["ConnectionStrings:DefaultConnection"] = sqlConnectionString,
             ["ConnectionStrings:Redis"] = $"{_redis.GetConnectionString()},defaultDatabase={index}",
             ["ConnectionStrings:Kafka"] = _kafka.GetBootstrapAddress(),
+            ["Kafka:ConsumerGroupId"] = $"PongConsumer-{name}",
             ["RabbitMqSettings:HostName"] = _rabbitMq.Hostname,
             ["RabbitMqSettings:Port"] = _rabbitMq.GetMappedPublicPort(RabbitMqPort).ToString(),
             ["RabbitMqSettings:VirtualHost"] = name,

@@ -3,6 +3,35 @@ version: '3.8'
 #container_name is just for docker compose UI friendly name. Referrencing containers happens with their root name
 
 # How to use HTTPS: https://tomssl.com/how-to-run-asp-net-core-3-1-over-https-in-docker-using-linux-containers/
+
+x-kafka-environment: &kafka-environment
+  CLUSTER_ID: "KQmLVleKFUWgt6ldZhqJSw"
+  KAFKA_PROCESS_ROLES: broker,controller
+  KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+  KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+  KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+  KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+  KAFKA_LOG_DIRS: /var/lib/kafka/data
+  KAFKA_HEAP_OPTS: -Xmx512M -Xms512M
+  KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+  KAFKA_MIN_INSYNC_REPLICAS: 2
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3 # where consumer groups' committed offsets live
+  KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+  KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+  KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+x-kafka: &kafka
+  image: apache/kafka:4.4.0
+  healthcheck:
+    test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null"]
+    interval: 10s
+    timeout: 10s
+    retries: 10
+    start_period: 20s
+  networks:
+    - myapi-network
+
 services:
   playground.api:
     container_name: playgroundApi
@@ -21,8 +50,8 @@ services:
       - ElasticConfiguration__Uri=http://elasticsearch:9200
       - OpenTelemetrySettings__OtlpMetricsEndpoint=http://prometheus:9090/api/v1/otlp/v1/metrics
     depends_on:
-      kafka:
-        condition: service_healthy
+      kafka-setup:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       mailpit:
@@ -34,7 +63,9 @@ services:
       - redis
       #- mongoDb
       - rabbitMq
-      - kafka
+      - kafka-1
+      - kafka-2
+      - kafka-3
       - mailpit
     networks: 
       - myapi-network
@@ -110,35 +141,61 @@ services:
     networks:
       - myapi-network
 
-  # KRaft mode: the broker is its own controller, so no ZooKeeper.
-  # Containers connect to kafka:9092, the host to localhost:9094.
-  kafka:
-    container_name: kafka
-    image: apache/kafka:4.4.0
-    hostname: kafka
+  # KRaft mode: every node is both broker and controller, so no ZooKeeper. Three nodes so topics and the groups'
+  # committed offsets are kept 3 times and survive losing a broker (writes with acks=all need 2 in sync).
+  # Containers connect to kafka-1:9092,kafka-2:9092,kafka-3:9092, the host to localhost:9094,9095,9096.
+  kafka-1:
+    <<: *kafka
+    container_name: kafka-1
+    hostname: kafka-1
     ports:
       - "9094:9094"
     environment:
-      CLUSTER_ID: "KQmLVleKFUWgt6ldZhqJSw"
+      <<: *kafka-environment
       KAFKA_NODE_ID: 1
-      KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
-      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:9094
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:9094
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
-      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-    healthcheck:
-      # Also creates the topic the app uses, so the API (which waits for healthy) never starts before it exists.
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists --topic ping-pong --partitions 1 --replication-factor 1"]
-      interval: 15s
-      timeout: 10s
-      retries: 5
-      start_period: 20s
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-1:9092,EXTERNAL://localhost:9094
+    volumes:
+      - kafka1data:/var/lib/kafka/data
+
+  kafka-2:
+    <<: *kafka
+    container_name: kafka-2
+    hostname: kafka-2
+    ports:
+      - "9095:9094"
+    environment:
+      <<: *kafka-environment
+      KAFKA_NODE_ID: 2
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-2:9092,EXTERNAL://localhost:9095
+    volumes:
+      - kafka2data:/var/lib/kafka/data
+
+  kafka-3:
+    <<: *kafka
+    container_name: kafka-3
+    hostname: kafka-3
+    ports:
+      - "9096:9094"
+    environment:
+      <<: *kafka-environment
+      KAFKA_NODE_ID: 3
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-3:9092,EXTERNAL://localhost:9096
+    volumes:
+      - kafka3data:/var/lib/kafka/data
+
+  # One-shot: creates the topic the app uses once all brokers are up, so the API never starts before it exists.
+  kafka-setup:
+    container_name: kafka-setup
+    image: apache/kafka:4.4.0
+    depends_on:
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
+    entrypoint: ["/opt/kafka/bin/kafka-topics.sh"]
+    command: ["--bootstrap-server", "kafka-1:9092,kafka-2:9092,kafka-3:9092", "--create", "--if-not-exists", "--topic", "ping-pong", "--partitions", "1", "--replication-factor", "3"]
     networks:
       - myapi-network
 
@@ -236,6 +293,9 @@ volumes:
   sqldata:
   rabbitmq:
   redisdata:
+  kafka1data:
+  kafka2data:
+  kafka3data:
   #mongodb_data_container:
   elasticsearchdata:
   prometheusdata:
