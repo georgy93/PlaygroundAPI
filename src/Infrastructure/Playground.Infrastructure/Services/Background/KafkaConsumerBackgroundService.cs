@@ -72,7 +72,11 @@ internal sealed class KafkaConsumerBackgroundService : BackgroundService
         {
             try
             {
+                // Blocks this thread (hence Task.Run) until a message arrives, checking the token every 100 ms (CancellationDelayMaxMs).
+                // While Kafka is unreachable it keeps waiting and reconnecting instead of throwing.
                 var consumeResult = _consumer.Consume(cancellationToken);
+
+                // Never true while EnablePartitionEof is off (the default); kept so turning it on can't hand a message-less result to the handler.
                 if (consumeResult.IsPartitionEOF)
                     continue;
 
