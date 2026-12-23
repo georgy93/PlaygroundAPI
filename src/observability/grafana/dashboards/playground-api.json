@@ -465,6 +465,237 @@
       ]
     },
     {
+      "id": 20,
+      "type": "row",
+      "title": "Cache (L1 memory, L2 Redis)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 35
+      },
+      "panels": []
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Cache hit rate (last 5 min)",
+      "description": "L1 and overall are shares of all reads. L2 is the share of the reads that L1 missed, the only ones that reach Redis.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 36
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "min"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum(rate(playground_cache_reads_total{job=\"playground-api\", result=\"l1_hit\"}[5m])) or vector(0)) / (sum(rate(playground_cache_reads_total{job=\"playground-api\"}[5m])) > 0)",
+          "legendFormat": "L1",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum(rate(playground_cache_reads_total{job=\"playground-api\", result=\"l2_hit\"}[5m])) or vector(0)) / (sum(rate(playground_cache_reads_total{job=\"playground-api\", result!=\"l1_hit\"}[5m])) > 0)",
+          "legendFormat": "L2",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum(rate(playground_cache_reads_total{job=\"playground-api\", result!=\"miss\"}[5m])) or vector(0)) / (sum(rate(playground_cache_reads_total{job=\"playground-api\"}[5m])) > 0)",
+          "legendFormat": "Overall",
+          "refId": "C"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "Cache miss rate (last 5 min)",
+      "description": "An L1 miss can still be served by L2. An overall miss loads from the source.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 36
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum(rate(playground_cache_reads_total{job=\"playground-api\", result!=\"l1_hit\"}[5m])) or vector(0)) / (sum(rate(playground_cache_reads_total{job=\"playground-api\"}[5m])) > 0)",
+          "legendFormat": "L1",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum(rate(playground_cache_reads_total{job=\"playground-api\", result=\"miss\"}[5m])) or vector(0)) / (sum(rate(playground_cache_reads_total{job=\"playground-api\", result!=\"l1_hit\"}[5m])) > 0)",
+          "legendFormat": "L2",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum(rate(playground_cache_reads_total{job=\"playground-api\", result=\"miss\"}[5m])) or vector(0)) / (sum(rate(playground_cache_reads_total{job=\"playground-api\"}[5m])) > 0)",
+          "legendFormat": "Overall",
+          "refId": "C"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "Cache reads / s by result",
+      "description": "Stacked, so the total is all cache reads.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 36
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(playground_cache_reads_total{job=\"playground-api\", result=\"l1_hit\"}[$__rate_interval]))",
+          "legendFormat": "L1 hit",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(playground_cache_reads_total{job=\"playground-api\", result=\"l2_hit\"}[$__rate_interval]))",
+          "legendFormat": "L2 hit",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(playground_cache_reads_total{job=\"playground-api\", result=\"miss\"}[$__rate_interval]))",
+          "legendFormat": "Miss",
+          "refId": "C"
+        }
+      ]
+    },
+    {
       "id": 9,
       "type": "row",
       "title": "Messaging & email (since app start)",
@@ -473,7 +704,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 35
+        "y": 44
       },
       "panels": []
     },
@@ -489,7 +720,7 @@
         "h": 6,
         "w": 8,
         "x": 0,
-        "y": 36
+        "y": 45
       },
       "fieldConfig": {
         "defaults": {
@@ -538,7 +769,7 @@
         "h": 6,
         "w": 8,
         "x": 8,
-        "y": 36
+        "y": 45
       },
       "fieldConfig": {
         "defaults": {
@@ -587,7 +818,7 @@
         "h": 6,
         "w": 8,
         "x": 16,
-        "y": 36
+        "y": 45
       },
       "fieldConfig": {
         "defaults": {
@@ -633,7 +864,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 42
+        "y": 51
       },
       "panels": []
     },
@@ -649,7 +880,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 43
+        "y": 52
       },
       "fieldConfig": {
         "defaults": {
@@ -700,7 +931,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 43
+        "y": 52
       },
       "fieldConfig": {
         "defaults": {
@@ -751,7 +982,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 43
+        "y": 52
       },
       "fieldConfig": {
         "defaults": {

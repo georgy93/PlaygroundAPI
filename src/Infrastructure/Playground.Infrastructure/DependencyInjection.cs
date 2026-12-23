@@ -84,6 +84,7 @@ public static class DependencyInjection
                 {
                     options.DistributedCacheCircuitBreakerDuration = TimeSpan.FromSeconds(10);
                     options.BackplaneCircuitBreakerDuration = TimeSpan.FromSeconds(10);
+                    options.EnableSyncEventHandlersExecution = true; // CacheMetrics needs the events in order
                 })
                 .WithDefaultEntryOptions(options =>
                 {
@@ -92,6 +93,7 @@ public static class DependencyInjection
                 .WithSerializer(new FusionCacheSystemTextJsonSerializer())
                 .WithDistributedCache(sp => new RedisCache(new RedisCacheOptions { ConnectionMultiplexerFactory = () => GetMultiplexer(sp) }))
                 .WithBackplane(sp => new RedisBackplane(new RedisBackplaneOptions { ConnectionMultiplexerFactory = () => GetMultiplexer(sp) }))
+                .WithPostSetup((sp, cache) => sp.GetService<CacheMetrics>()?.Observe(cache))
                 .AsHybridCache();
 
             return services;

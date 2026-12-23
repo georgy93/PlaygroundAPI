@@ -23,6 +23,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Playground.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\ApplicationCore\Playground.Application\Playground.Application.csproj" />
     <ProjectReference Include="..\Playground.Messaging.Kafka\Playground.Messaging.Kafka.csproj" />
     <ProjectReference Include="..\Playground.Messaging.RabbitMq\Playground.Messaging.RabbitMq.csproj" />

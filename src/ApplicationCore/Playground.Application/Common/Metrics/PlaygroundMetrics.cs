@@ -26,6 +26,9 @@ public static class PlaygroundMetrics
     public static readonly Histogram<double> RedisCommandDuration = Meter.CreateHistogram(
         "db.client.operation.duration", unit: "s", description: "Duration of Redis commands, from creation to completion.", tags: null, advice: FastDurationAdvice);
 
+    public static readonly Counter<long> CacheReads = Meter.CreateCounter<long>(
+        "playground.cache.reads", unit: "{read}", description: "Cache reads by result: l1_hit (memory), l2_hit (Redis) or miss.");
+
     public static readonly Histogram<double> OutgoingRequestDuration = Meter.CreateHistogram(
         "playground.http.client.request.duration", unit: "s", description: "Duration of outgoing HTTP requests as their caller sees them, retries included.", tags: null, advice: DurationAdvice);
 

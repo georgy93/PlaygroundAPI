@@ -42,6 +42,8 @@ internal static class ObservabilityExtensions
                     }));
 
             return services
+                .AddSingleton<CacheMetrics>()
+                .AddHostedService(sp => sp.GetRequiredService<CacheMetrics>())
                 .AddSingleton<RedisCommandMetrics>()
                 .AddHostedService(sp => sp.GetRequiredService<RedisCommandMetrics>());
         }
