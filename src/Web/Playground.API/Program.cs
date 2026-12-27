@@ -45,9 +45,6 @@ internal static class Program
         .UseSerilog()
         .ConfigureWebHostDefaults(webBuilder =>
         {
-            webBuilder.UseKestrel();
-            //webBuilder.UseUrls("http://*:80", "https://*:443");
-            webBuilder.UseIISIntegration();
             // for multiple startups
             webBuilder.UseStartup((typeof(Startup).GetTypeInfo().Assembly.GetName().Name));
         })
