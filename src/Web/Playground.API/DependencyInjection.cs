@@ -1,11 +1,11 @@
 ﻿namespace Playground.API;
 
+using Application.Common;
 using Behavior.Middlewares;
 using Behavior.Settings;
 using FluentValidation;
 using Infrastructure.RateLimiting;
 using Microsoft.Net.Http.Headers;
-using Playground.Application.Common;
 using Swagger;
 using System.Text.Json;
 
@@ -35,6 +35,7 @@ public static class DependencyInjection
                 options.CustomizeProblemDetails = context =>
                 {
                     var environment = context.HttpContext.RequestServices.GetRequiredService<IHostEnvironment>();
+
                     // Only for real server errors: for 4xx the title/detail/errors already say what is wrong.
                     if (environment.IsDevelopment() && context.Exception is not null && context.ProblemDetails.Status >= StatusCodes.Status500InternalServerError)
                         context.ProblemDetails.Extensions["exception"] = context.Exception.ToString();
